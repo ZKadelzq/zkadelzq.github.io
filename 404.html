@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Page not found · Zhiqi Liang</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231d5fd6'/%3E%3Ctext x='32' y='43' font-family='Helvetica,Arial,sans-serif' font-size='30' font-weight='700' fill='%23fff' text-anchor='middle'%3EZL%3C/text%3E%3C/svg%3E">
+<link rel="preload" href="/assets/fonts/HankenGrotesk-var-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/css/site.css">
+<style>
+  .lost { min-height: calc(100vh - 150px); display: flex; align-items: center; padding: calc(var(--nav-h) + 40px) 0 60px; }
+  .lost .wrap { width: 100%; }
+  .lost .code { font-family: var(--mono); font-size: 13px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); }
+  .lost h1 { margin: 14px 0 12px; font-size: clamp(32px, 5vw, 46px); letter-spacing: -0.03em; line-height: 1.1; color: var(--ink); }
+  .lost p { max-width: 34em; margin: 0 0 26px; font-size: 18px; line-height: 1.6; color: var(--ink-2); }
+  .lost ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px; }
+  .lost li a { display: inline-block; padding: 9px 16px; border: 1px solid var(--rule); border-radius: 999px; background: #fff; font-size: 15px; font-weight: 600; color: var(--ink); text-decoration: none; }
+  .lost li a:hover { border-color: var(--accent); color: var(--accent-ink); }
+  .lost li a.main { background: var(--ink); border-color: var(--ink); color: #fff; }
+</style>
+<script>
+/* Addresses that were moved, or that are easy to shorten or mistype, lead to the page they mean. */
+(function () {
+  var here = location.pathname, p = here.replace(/(index\.html)?$/, '').replace(/\/+$/, ''), last = p.split('/').pop(), to = '';
+  if (/^(session-relay|stationary-decoding|continual-stream)$/.test(last)) to = '/blog/2026/' + last + '/';
+  else if (last === 'kl-policy-gradient') to = '/note/2026/kl-policy-gradient/';
+  else if (/^\/(blog|blogs|research)(\/2026)?$/.test(p)) to = '/#work';
+  else if (/^\/(note|notes)(\/2026)?$/.test(p)) to = '/#notes';
+  if (to && to !== here) location.replace(to + (to.indexOf('#') < 0 ? location.hash : ''));
+})();
+</script>
+</head>
+<body>
+<nav class="nav solid" id="nav" data-solid aria-label="Primary">
+  <div class="wrap">
+    <a class="brand" href="/">Zhiqi Liang</a>
+    <button class="nav-toggle" id="navToggle" aria-label="Open menu" aria-expanded="false" aria-controls="navLinks">
+      <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 6.5h16M3 11h16M3 15.5h16"/></svg>
+    </button>
+    <div class="nav-links" id="navLinks">
+      <a href="/#about">About</a>
+      <a href="/#research">Research</a>
+      <a href="/#notes">Notes</a>
+      <a href="/#education">Education</a>
+      <a href="/#teaching">Teaching &amp; Service</a>
+      <a href="/#honors">Honors</a>
+      <a href="/#beyond">Beyond</a>
+    </div>
+  </div>
+</nav>
+
+<main id="main" class="lost">
+  <div class="wrap">
+    <div class="code">Error 404</div>
+    <h1>This page does not exist.</h1>
+    <p>The address may have changed, or the link that brought you here may be out of date. Everything on the site can be reached from the pages below.</p>
+    <ul>
+      <li><a class="main" href="/">Home</a></li>
+      <li><a href="/#work">Selected papers</a></li>
+      <li><a href="/#notes">Study notes</a></li>
+    </ul>
+  </div>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>&copy; 2026 Zhiqi Liang &middot; San Diego, California</span>
+    <span><a href="/">Home</a></span>
+  </div>
+</footer>
+<script src="/assets/js/site.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,642 @@
+<!doctype html>
+<html lang="en" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Can One Model Keep Learning from a Stream of Pretraining and Post-Training Data? · Zhiqi Liang</title>
+<meta name="description" content="A new model today usually means retraining on everything collected so far. We kept updating one small model instead, through 41 rounds of new web text and new instruction data, and measured how far it stays from an oracle that retrains every time.">
+<meta property="og:title" content="Can One Model Keep Learning from a Stream of Pretraining and Post-Training Data?">
+<meta property="og:description" content="One small model, 41 rounds of new web text and new instruction data, and an oracle that retrains from scratch at every release.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://zkadelzq.github.io/blog/2026/continual-stream/">
+<link rel="canonical" href="https://zkadelzq.github.io/blog/2026/continual-stream/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231d5fd6'/%3E%3Ctext x='32' y='43' font-family='Helvetica,Arial,sans-serif' font-size='30' font-weight='700' fill='%23fff' text-anchor='middle'%3EZL%3C/text%3E%3C/svg%3E">
+<link rel="preload" href="../../../assets/fonts/HankenGrotesk-var-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../../assets/vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../../../assets/css/site.css">
+<link rel="stylesheet" href="../../../assets/css/article.css">
+<script>document.documentElement.classList.remove('no-js');</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<nav class="nav" id="nav" data-solid aria-label="Primary">
+  <div class="wrap">
+    <a class="brand" href="../../../">Zhiqi Liang</a>
+    <button class="nav-toggle" id="navToggle" aria-label="Open menu" aria-expanded="false" aria-controls="navLinks">
+      <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 6.5h16M3 11h16M3 15.5h16"/></svg>
+    </button>
+    <div class="nav-links" id="navLinks">
+      <a href="../../../#about">About</a>
+      <a href="../../../#research" class="on">Research</a>
+      <a href="../../../#notes">Notes</a>
+      <a href="../../../#education">Education</a>
+      <a href="../../../#teaching">Teaching &amp; Service</a>
+      <a href="../../../#honors">Honors</a>
+      <a href="../../../#beyond">Beyond</a>
+    </div>
+  </div>
+</nav>
+
+<main id="main">
+<header class="post-head">
+  <div class="wrap">
+    <div class="inner">
+      <p class="crumb"><a href="../../../">Zhiqi Liang</a><span class="sep">&rsaquo;</span><a href="../../../#work">Research</a><span class="sep">&rsaquo;</span><span class="here">Continual stream</span></p>
+      <p class="post-date"><span class="kind">Research blog</span><span class="dot">&middot;</span>September 27, 2026</p>
+      <h1>Can One Model Keep Learning from a Stream of Pretraining and Post-Training Data?</h1>
+      <p class="dek">A new model today usually means retraining on everything collected so far. We kept updating one small model instead, through 41 rounds of new web text and new instruction data. Retraining still wins on each loss taken alone; with weight interpolation or joint training, the continual model gives a more balanced release, at 39% of the cost once four releases are needed.</p>
+      <div class="byline">
+        <img src="../../../assets/img/zhiqi-liang-small.jpg" width="38" height="38" alt="">
+        <span>By <a href="../../../">Zhiqi Liang</a></span>
+      </div>
+    </div>
+
+    <figure class="post-hero">
+      <div class="hero-card">
+        <div id="c-hero"></div>
+        <figcaption class="cap">Each point is one way to produce a release after 41 cycles of the time stream. Web loss is the mean held-out loss over the 41 crawls; instruction loss is measured on a fixed set of T&uuml;lu 3 responses. The dashed line marks the model that only ever pretrains: it has never seen instruction data, and its instruction loss stays above 4, far off this scale. Arrows show what weight interpolation does to a release. Hover for the numbers.</figcaption>
+      </div>
+    </figure>
+  </div>
+</header>
+
+<div class="wrap post-grid">
+  <aside class="toc" aria-label="Contents">
+    <h2>Contents</h2>
+    <ol>
+      <li><a href="#in-short">In short</a></li>
+      <li><a href="#why">Why ask this</a></li>
+      <li><a href="#setup">Setup</a></li>
+      <li><a href="#results">Results</a>
+        <ol>
+          <li><a href="#baselines">Against the oracle</a></li>
+          <li><a href="#methods">Mainstream methods</a></li>
+          <li><a href="#plasticity">Plasticity</a></li>
+          <li><a href="#mixing">Replay and joint training</a></li>
+          <li><a href="#budget">Frequency and compute</a></li>
+          <li><a href="#shifts">Domains and languages</a></li>
+        </ol>
+      </li>
+      <li><a href="#takeaways">Takeaways</a></li>
+      <li><a href="#next">What comes next</a></li>
+      <li><a href="#cite">Citation</a></li>
+    </ol>
+    <div class="toc-foot"><a href="../../../#work">&larr; Selected papers</a><a href="#main">&uarr; Back to top</a></div>
+  </aside>
+
+  <article class="prose">
+
+    <section class="tldr" id="in-short" aria-labelledby="in-short-h">
+      <h2 id="in-short-h">In short</h2>
+      <ul>
+        <li><strong>Continual training against a retrained oracle.</strong> Judged on one loss at a time, retraining wins: the oracle has the lowest web loss before its instruction stage and the lowest instruction loss after it. Continual pretraining barely improves on old crawls, yet it does improve on an unseen future crawl. Continual instruction tuning keeps improving, and what it writes into the model becomes harder for later pretraining to wash out. The replay-and-schedule recipe of TiC-LM adds little in this setting.</li>
+        <li><strong>Mainstream methods.</strong> Redoing instruction tuning on the full history brings instruction loss close to the oracle&rsquo;s, at the same large cost in web loss. WSD and instruction residuals do not help. Weight interpolation, with or without LAWA, gives releases that are better than the raw one on both losses and more balanced than the oracle.</li>
+        <li><strong>Plasticity.</strong> No progressive loss over 41 cycles. A history of instruction tuning makes adapting to books about 0.1 nat worse and adapting to code better: the gap follows the distance to the target, and we see no general loss of the ability to learn.</li>
+        <li><strong>Replay and joint training.</strong> Replaying old instruction data during pretraining preserves instruction loss. Training each cycle&rsquo;s web and instruction data jointly keeps web loss close to the pretraining-only model, keeps improving instruction loss, and removes the plasticity gap.</li>
+        <li><strong>Frequency and compute.</strong> Only local answers so far: updating the instruction side every one or two dumps is best under one threshold, and extra passes over the same data do not pay.</li>
+        <li><strong>The stream matters.</strong> Across four domains, replay matters far more than it does over time. Across eight languages, a sequential history leaves a fixed probe worse than a model trained from random initialization.</li>
+      </ul>
+    </section>
+
+    <h2 id="why"><span class="no">01</span>Why ask this</h2>
+    <p class="lead">A language model today is built in stages and then frozen. When enough new data have piled up, the standard answer is to build the next one: gather everything collected so far, pretrain from scratch, and run post-training again.</p>
+    <p>Each new model therefore pays again for data its predecessor had already learned. The bill grows with every crawl and every new batch of instructions, and it is paid in full at every release. Retraining works well, and it is what nearly every large lab does today. The question is how long it can remain the default while data keep accumulating.</p>
+    <p>A model that kept learning would pay only for what is new. Prof. Andrea Zanette put the question to me in its plainest form. Pretrain on \(A_1\), finetune on \(B_1\); then \(A_2, B_2, \ldots, A_N, B_N\) keep arriving.</p>
+    <p class="q">Can we keep updating the same fixed-size model, without retraining from scratch and without degrading what it learned from the earlier data?</p>
+    <p>Two features set this apart from most continual-learning studies. Both kinds of data arrive: earlier work usually follows a stream of pretraining data alone or a sequence of fine-tuning tasks alone, and the two are trained at very different learning rates. If a model is always being updated, every release is a mixture of both. And the yardstick is demanding: an oracle that retrains from scratch on everything seen so far, each time a model is released.</p>
+    <p>This post studies three things.</p>
+    <ol>
+      <li><strong>The gap to the oracle.</strong> How far is the continually updated model from one retrained on everything at once? We measure the gap along two axes: <em>forgetting</em> (of old pretraining data and old instruction data) and <em>plasticity</em> (how well the model still learns something new).</li>
+      <li><strong>Mainstream methods.</strong> How do today&rsquo;s continual-learning methods behave once both kinds of data are in the loop? Most were designed for one kind.</li>
+      <li><strong>Compute.</strong> Should the instruction side be updated often or rarely, and which side deserves extra passes?</li>
+    </ol>
+    <p>Most of the post follows a stream ordered by time. Two harsher streams, across domains and across languages, show where the conclusions stop holding (<a class="tl" href="#shifts">&sect;3.6</a>).</p>
+    <div class="callout plain">
+      <span class="label">Scope</span>
+      <p>Everything here is small: a 30M-parameter model, with one check at 82M, and loss as the only metric. We read the results as a map of what deserves a test at scale. The <a class="tl" href="../stationary-decoding/">companion post</a> studies the other half of the problem, a run with no last step on a fixed dataset.</p>
+    </div>
+
+    <h2 id="setup"><span class="no">02</span>Setup</h2>
+    <p><strong>Model and metric.</strong> The model is S1 (6 &times; 384, 30M parameters), the same GPT-2 model as in the <a class="tl" href="../stationary-decoding/">stationary-decoding study</a>. Everything is measured as negative log-likelihood (NLL, in nats; lower is better), so that web text, instruction data, and far-away targets share one unit.</p>
+
+    <div class="table-wrap">
+      <div class="table-title">Table 1. Three streams</div>
+      <div class="table-sub">The time stream is the main one; the other two probe stronger shifts.</div>
+      <div class="table-scroll">
+        <table class="data">
+          <thead><tr><th>Stream</th><th>What arrives</th><th>Role</th></tr></thead>
+          <tbody>
+            <tr class="hl-blue"><th>Time <span class="mut">(main)</span></th><td>41 Common Crawl dumps in chronological order (2013-20 &rarr; 2017-51): a large \(A_1\), then one small dump per cycle</td><td>the realistic case in which data keep being produced, as in TiC-LM <a class="cite" href="#ref-1">[1]</a></td></tr>
+            <tr><th>Domain</th><td>4 Pile domains in rotation (CC &rarr; GitHub &rarr; PMC &rarr; FreeLaw)</td><td>a distribution shift of the kind met in mid-training</td></tr>
+            <tr><th>Language</th><td>8 languages in sequence, 8 cycles</td><td>the sharpest switch, as a stress test, following <a class="cite" href="#ref-9">[9]</a></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <p><strong>Post-training data.</strong> \(B\) is the T&uuml;lu 3 SFT mixture <a class="cite" href="#ref-8">[8]</a>, with a fresh 8k-row slice in every cycle. A narrow variant uses only its math subset.</p>
+    <p><strong>Readouts.</strong> Every cycle is read twice: after the pretraining update (after \(A_k\)) and after the instruction update (after \(B_k\)). The original figures label the two losses A and B; the text calls them web loss and instruction loss.</p>
+
+    <div class="table-wrap">
+      <div class="table-title">Table 2. What we read at every cycle</div>
+      <div class="table-scroll">
+        <table class="data">
+          <thead><tr><th>In the text</th><th>In the figures</th><th>Definition</th></tr></thead>
+          <tbody>
+            <tr><th>Web loss</th><td>A</td><td>mean held-out NLL over the dumps seen so far</td></tr>
+            <tr><th>Instruction loss</th><td>B</td><td>NLL of the responses on a fixed T&uuml;lu evaluation set, plus a math anchor</td></tr>
+            <tr><th>Plasticity</th><td>probe</td><td>a copy of the checkpoint trained for 400 steps on a target the stream never contains (<a class="tl" href="#plasticity">&sect;3.3</a>)</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <p><strong>Learning rates.</strong> \(A_1\) uses one long cosine. Every later dump gets its own short cyclic cosine with a low peak (\(10^{-4}\)). Instruction updates use a constant \(3\times10^{-4}\). The two kinds of data are therefore trained at different rates, as they usually are in practice.</p>
+
+    <figure class="fig-block" id="fig-1">
+      <div class="fig-title">The stream and the three baseline arms</div>
+      <div class="fig-sub">Step through the cycles to see what each arm trains on.</div>
+      <div class="schema" id="s-stream">
+        <div class="schema-x">
+        <svg viewBox="0 0 780 250" role="img" aria-label="Schematic of the data stream and three baseline arms. The pretraining-only arm trains on each web crawl and skips every instruction slice. The naive continual arm trains on each crawl and then on its instruction slice. The oracle at cycle k retrains from scratch on all crawls so far and then on all instruction slices so far.">
+          <path d="M132 16H504" stroke="#c3cbd8" stroke-width="1.2" fill="none"/>
+          <path d="M510 16l-8-4v8z" fill="#c3cbd8"/>
+          <text x="518" y="20" font-size="11" fill="#8b95a7" class="mono">time</text>
+          <g font-size="13" font-weight="660" fill="#14171d">
+            <text x="0" y="47">Data stream</text>
+            <text x="0" y="101">Pretraining only</text>
+            <text x="0" y="145">Naive continual</text>
+            <text x="0" y="193">Retrained oracle</text>
+          </g>
+          <g font-size="11.5" fill="#626d80">
+            <text x="0" y="116">arm C</text>
+            <text x="0" y="160">arm N</text>
+            <text x="0" y="208">at cycle <tspan font-style="italic">k</tspan></text>
+          </g>
+          <path d="M132 72H512" stroke="#e2e7ef" stroke-width="1" stroke-dasharray="2 4"/>
+
+          <!-- the stream -->
+          <g font-size="11.5" fill="#14171d" text-anchor="middle">
+            <g class="st-blk" data-i="0">
+              <rect x="132" y="30" width="112" height="26" rx="5" fill="#dbe7fb" stroke="#8fb0ea"/>
+              <text x="188" y="47">A<tspan dy="3" font-size="8.5">1</tspan><tspan dy="-3"> (large)</tspan></text>
+              <rect x="248" y="30" width="24" height="26" rx="5" fill="#fde2c4" stroke="#eba055"/>
+              <text x="260" y="47">B<tspan dy="3" font-size="8.5">1</tspan></text>
+            </g>
+            <g class="st-blk" data-i="1">
+              <rect x="276" y="30" width="36" height="26" rx="5" fill="#dbe7fb" stroke="#8fb0ea"/>
+              <text x="294" y="47">A<tspan dy="3" font-size="8.5">2</tspan></text>
+              <rect x="316" y="30" width="24" height="26" rx="5" fill="#fde2c4" stroke="#eba055"/>
+              <text x="328" y="47">B<tspan dy="3" font-size="8.5">2</tspan></text>
+            </g>
+            <g class="st-blk" data-i="2">
+              <rect x="344" y="30" width="36" height="26" rx="5" fill="#dbe7fb" stroke="#8fb0ea"/>
+              <text x="362" y="47">A<tspan dy="3" font-size="8.5">3</tspan></text>
+              <rect x="384" y="30" width="24" height="26" rx="5" fill="#fde2c4" stroke="#eba055"/>
+              <text x="396" y="47">B<tspan dy="3" font-size="8.5">3</tspan></text>
+            </g>
+            <g class="st-blk" data-i="2.5" fill="#8b95a7" font-size="16">
+              <text x="426" y="47">&hellip;</text><text x="426" y="107">&hellip;</text><text x="426" y="151">&hellip;</text>
+            </g>
+            <g class="st-blk" data-i="3">
+              <rect x="444" y="30" width="36" height="26" rx="5" fill="#dbe7fb" stroke="#8fb0ea"/>
+              <text x="462" y="47">A<tspan dy="3" font-size="8.5">41</tspan></text>
+              <rect x="484" y="30" width="28" height="26" rx="5" fill="#fde2c4" stroke="#eba055"/>
+              <text x="498" y="47">B<tspan dy="3" font-size="8.5">41</tspan></text>
+            </g>
+          </g>
+
+          <!-- arm C: pretraining only -->
+          <g>
+            <g class="st-blk" data-i="0"><rect x="132" y="90" width="112" height="26" rx="5" fill="#b9d0f7"/><rect x="248.5" y="90.5" width="23" height="25" rx="5" fill="none" stroke="#c3cbd8" stroke-dasharray="3 3"/></g>
+            <g class="st-blk" data-i="1"><rect x="276" y="90" width="36" height="26" rx="5" fill="#b9d0f7"/><rect x="316.5" y="90.5" width="23" height="25" rx="5" fill="none" stroke="#c3cbd8" stroke-dasharray="3 3"/></g>
+            <g class="st-blk" data-i="2"><rect x="344" y="90" width="36" height="26" rx="5" fill="#b9d0f7"/><rect x="384.5" y="90.5" width="23" height="25" rx="5" fill="none" stroke="#c3cbd8" stroke-dasharray="3 3"/></g>
+            <g class="st-blk" data-i="3"><rect x="444" y="90" width="36" height="26" rx="5" fill="#b9d0f7"/><rect x="484.5" y="90.5" width="27" height="25" rx="5" fill="none" stroke="#c3cbd8" stroke-dasharray="3 3"/></g>
+          </g>
+
+          <!-- arm N: naive continual -->
+          <g>
+            <g class="st-blk" data-i="0"><rect x="132" y="134" width="112" height="26" rx="5" fill="#b9d0f7"/><rect x="248" y="134" width="24" height="26" rx="5" fill="#f9c48d"/></g>
+            <g class="st-blk" data-i="1"><rect x="276" y="134" width="36" height="26" rx="5" fill="#b9d0f7"/><rect x="316" y="134" width="24" height="26" rx="5" fill="#f9c48d"/></g>
+            <g class="st-blk" data-i="2"><rect x="344" y="134" width="36" height="26" rx="5" fill="#b9d0f7"/><rect x="384" y="134" width="24" height="26" rx="5" fill="#f9c48d"/></g>
+            <g class="st-blk" data-i="3"><rect x="444" y="134" width="36" height="26" rx="5" fill="#b9d0f7"/><rect x="484" y="134" width="28" height="26" rx="5" fill="#f9c48d"/></g>
+            <path id="st-nd" d="M0 -7 7 0 0 7 -7 0Z" transform="translate(526 147)" fill="#fff" stroke="#14171d" stroke-width="1.8" stroke-linejoin="round"/>
+          </g>
+
+          <!-- the oracle, one drawing per cycle shown -->
+          <g font-size="11.5" fill="#14171d" text-anchor="middle">
+            <g class="st-or" data-s="0" style="display:none">
+              <rect x="132" y="182" width="110" height="26" rx="5" fill="#b9d0f7"/><text x="187" y="199">A<tspan dy="3" font-size="8.5">1</tspan></text>
+              <rect x="246" y="182" width="26" height="26" rx="5" fill="#f9c48d"/><text x="259" y="199">B<tspan dy="3" font-size="8.5">1</tspan></text>
+              <path d="M0 -7 7 0 0 7 -7 0Z" transform="translate(286 195)" fill="#fff" stroke="#14171d" stroke-width="1.8" stroke-linejoin="round"/>
+            </g>
+            <g class="st-or" data-s="1" style="display:none">
+              <rect x="132" y="182" width="160" height="26" rx="5" fill="#b9d0f7"/><text x="212" y="199">A<tspan dy="3" font-size="8.5">1</tspan><tspan dy="-3">, A</tspan><tspan dy="3" font-size="8.5">2</tspan><tspan dy="-3"> &middot; from scratch</tspan></text>
+              <rect x="296" y="182" width="44" height="26" rx="5" fill="#f9c48d"/><text x="318" y="199">B<tspan dy="3" font-size="8.5">1</tspan><tspan dy="-3">, B</tspan><tspan dy="3" font-size="8.5">2</tspan></text>
+              <path d="M0 -7 7 0 0 7 -7 0Z" transform="translate(354 195)" fill="#fff" stroke="#14171d" stroke-width="1.8" stroke-linejoin="round"/>
+            </g>
+            <g class="st-or" data-s="2" style="display:none">
+              <rect x="132" y="182" width="214" height="26" rx="5" fill="#b9d0f7"/><text x="239" y="199">A<tspan dy="3" font-size="8.5">1</tspan><tspan dy="-3"> &hellip; A</tspan><tspan dy="3" font-size="8.5">3</tspan><tspan dy="-3"> &middot; shuffled, from scratch</tspan></text>
+              <rect x="350" y="182" width="58" height="26" rx="5" fill="#f9c48d"/><text x="379" y="199">B<tspan dy="3" font-size="8.5">1</tspan><tspan dy="-3"> &hellip; B</tspan><tspan dy="3" font-size="8.5">3</tspan></text>
+              <path d="M0 -7 7 0 0 7 -7 0Z" transform="translate(422 195)" fill="#fff" stroke="#14171d" stroke-width="1.8" stroke-linejoin="round"/>
+            </g>
+            <g class="st-or" data-s="3">
+              <rect x="132" y="182" width="296" height="26" rx="5" fill="#b9d0f7"/><text x="280" y="199">A<tspan dy="3" font-size="8.5">1</tspan><tspan dy="-3"> &hellip; A</tspan><tspan dy="3" font-size="8.5">41</tspan><tspan dy="-3"> &middot; shuffled, one long cosine, from scratch</tspan></text>
+              <rect x="432" y="182" width="80" height="26" rx="5" fill="#f9c48d"/><text x="472" y="199">B<tspan dy="3" font-size="8.5">1</tspan><tspan dy="-3"> &hellip; B</tspan><tspan dy="3" font-size="8.5">41</tspan></text>
+              <path d="M0 -7 7 0 0 7 -7 0Z" transform="translate(526 195)" fill="#fff" stroke="#14171d" stroke-width="1.8" stroke-linejoin="round"/>
+            </g>
+          </g>
+
+          <!-- notes on the right -->
+          <g font-size="12" fill="#384050">
+            <text x="544" y="41">41 web crawls, 2013&ndash;2017, each</text><text x="544" y="56">followed by a fresh instruction slice</text>
+            <text x="544" y="107">skips every instruction slice</text>
+            <text x="544" y="144">pretrain, then instruction-tune,</text><text x="544" y="159">every cycle</text>
+            <text x="544" y="192">retrains from scratch on everything</text><text x="544" y="207">seen so far, at every release</text>
+          </g>
+
+          <!-- key -->
+          <g font-size="12" fill="#626d80">
+            <rect x="132" y="231" width="16" height="11" rx="3" fill="#b9d0f7"/><text x="155" y="241">web text (pretraining data, A)</text>
+            <rect x="346" y="231" width="16" height="11" rx="3" fill="#f9c48d"/><text x="369" y="241">instruction data (post-training, B)</text>
+            <path d="M0 -6 6 0 0 6 -6 0Z" transform="translate(596 236.5)" fill="#fff" stroke="#14171d" stroke-width="1.6" stroke-linejoin="round"/><text x="609" y="241">release point</text>
+          </g>
+        </svg>
+        </div>
+        <div class="schema-ctl">
+          <span>Cycle</span>
+          <div class="seg" id="seg-stream" role="group" aria-label="Cycle shown">
+            <button type="button" data-v="0" aria-pressed="false">1</button>
+            <button type="button" data-v="1" aria-pressed="false">2</button>
+            <button type="button" data-v="2" aria-pressed="false">3</button>
+            <button type="button" data-v="3" aria-pressed="true">41</button>
+          </div>
+          <span class="schema-say" id="st-say" aria-live="polite">Cycle 41. The continual arms have added one piece at a time. An oracle released at this cycle retrains on all 41 crawls and then on all 41 slices.</span>
+        </div>
+      </div>
+      <figcaption><b>Figure 1.</b> The pretraining-only arm (C) skips every instruction slice. The naive continual arm (N) follows each dump with its instruction slice. The oracle at cycle \(k\) retrains from scratch on the union \(A_1..A_k\) with the same number of pretraining steps, then runs instruction tuning on all of \(B_1..B_k\). Block widths are schematic.</figcaption>
+    </figure>
+
+    <div class="table-wrap">
+      <div class="table-title">Table 3. All arms at a glance</div>
+      <div class="table-sub">Each is the simplest faithful version of the idea it tests. All run to \(k=41\) on the same data with about the same number of steps. The letters match the legends of the original figures.</div>
+      <div class="table-scroll">
+        <table class="data">
+          <thead><tr><th>Arm</th><th>Name in the text</th><th>What it does</th></tr></thead>
+          <tbody>
+            <tr><th>C</th><td>pretraining only</td><td>\(A\) only</td></tr>
+            <tr><th>N</th><td>naive continual</td><td>\(A_k\), then \(B_k\), every cycle</td></tr>
+            <tr><th>CT / NT</th><td>with the TiC-LM recipe</td><td>C / N plus 50% replay of old \(A\) and a peak learning rate that decays across cycles</td></tr>
+            <tr><th>Oracle</th><td>retrained oracle</td><td>at cycle \(k\): retrain from scratch on \(A_1..A_k\), then SFT on \(B_1..B_k\)</td></tr>
+            <tr class="group"><th colspan="3">Replay and joint training (&sect;3.4)</th></tr>
+            <tr><th>NB</th><td>instruction replay</td><td>N + old \(B\) replayed inside \(A\) (5% of rows)</td></tr>
+            <tr><th>NX</th><td>two-way replay</td><td>NB + old \(A\) inside \(B\) (25%)</td></tr>
+            <tr><th>NRX</th><td>two-way replay, more old web data</td><td>NX + 45% old \(A\) inside \(A\)</td></tr>
+            <tr><th>NM</th><td>web replay in the instruction stage</td><td>old \(A\) inside \(B\) only</td></tr>
+            <tr><th>NJ / NJ3</th><td>joint training</td><td>each cycle&rsquo;s \(A\) and \(B\) trained as one joint segment (&asymp; 51 \(A\) + 13 \(B\) rows per batch); NJ3 uses 3&times; the peak learning rate</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <h2 id="results"><span class="no">03</span>Results</h2>
+    <p>Five experiments on the time stream come first, followed by the two harsher streams.</p>
+
+    <h3 id="baselines"><span class="kicker">3.1 &middot; Baselines</span>Naive continual training against the oracle</h3>
+    <p>TiC-LM <a class="cite" href="#ref-1">[1]</a> reports that the standard continual recipe, cyclic cosine schedules plus replay of old data, comes close to retraining at a much lower cost:</p>
+    <blockquote class="paper">
+      <p>&ldquo;[A]utoregressive meta-schedules combined with a fixed-ratio replay of older data can achieve comparable held-out loss to re-training from scratch, while requiring significantly less computation (2.6&times;).&rdquo;</p>
+      <footer>TiC-LM <a class="cite" href="#ref-1">[1]</a></footer>
+    </blockquote>
+    <p>We add their recipe as two extra arms (CT and NT) to check whether it holds here, and whether it survives once instruction tuning is in the loop.</p>
+
+    <figure class="fig-block wide" id="fig-2">
+      <button class="frame" data-full="fig/01_time_core_report.png" data-cap="Figure 2. The time stream over 41 cycles: web loss (A) and instruction loss (B), after the pretraining update and after the instruction update, for C, CT, N, NT, and the oracle at k = 4, 8, 16, 41." aria-label="Enlarge figure 2">
+        <img src="fig/01_time_core_report.png" width="2000" height="1269" loading="lazy" alt="Time stream over 41 cycles: web loss and instruction loss after the pretraining update and after the instruction update, for the pretraining-only arm, the naive continual arm, their TiC-LM variants, and the oracle at k = 4, 8, 16, 41.">
+      </button>
+      <figcaption><b>Figure 2.</b> The time stream over 41 cycles. Top row: web loss (A), the mean held-out NLL over the crawls seen so far. Bottom row: instruction loss (B), the fixed T&uuml;lu response NLL. Left column: after each cycle&rsquo;s pretraining update, with the oracle before its instruction stage. Right column: after the instruction update, with the oracle after its instruction stage. Stars: the oracle, retrained at <span class="nw">\(k=4, 8, 16, 41\).</span> Select the figure to enlarge it.</figcaption>
+    </figure>
+
+    <ul>
+      <li><strong>Web loss (top row).</strong> The pretraining-only model does not keep improving as data accumulate: its mean web loss is 4.05 at \(k=41\), above its level around \(k\approx25\). The naive continual model sits higher after each pretraining update (4.285) and jumps after every instruction update (5.040). The oracle before its instruction stage keeps improving, to 3.979 at \(k=41\).</li>
+      <li><strong>Instruction loss (bottom row).</strong> The naive model&rsquo;s loss after each instruction update keeps falling (2.26 &rarr; 1.95), and most of that survives the next pretraining update (2.004). The oracle after its instruction stage is lowest (1.753).</li>
+      <li><strong>The TiC-LM recipe changes little.</strong> CT &asymp; C and NT &asymp; N: replay with a decaying peak learning rate gives little extra benefit in this setting. (Their setting: 1B and 3B models, 114 monthly dumps, no instruction tuning.)</li>
+    </ul>
+
+    <div class="table-wrap" id="tab-k41">
+      <div class="table-title">Table 4. Where the three baselines stand at \(k=41\)</div>
+      <div class="table-sub">Bold marks the lowest value of each loss. The oracle holds both, at two different moments.</div>
+      <div class="table-scroll">
+        <table class="data">
+          <thead><tr><th></th><th class="num">Web loss<small>before the instruction step</small></th><th class="num">Web loss<small>at release</small></th><th class="num">Instruction loss<small>before the instruction step</small></th><th class="num">Instruction loss<small>at release</small></th></tr></thead>
+          <tbody>
+            <tr><th>Pretraining only (C)</th><td class="num">4.052</td><td class="num mut">&mdash;</td><td class="num">above 4</td><td class="num mut">&mdash;</td></tr>
+            <tr><th>Naive continual (N)</th><td class="num">4.285</td><td class="num">5.040</td><td class="num">2.004</td><td class="num">1.948</td></tr>
+            <tr><th>Retrained oracle</th><td class="num best">3.979</td><td class="num">5.437</td><td class="num">above 4</td><td class="num best">1.753</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="table-note">&ldquo;Above 4&rdquo; is read from Figure 2: a model that has not yet been instruction-tuned sits between 4.0 and 4.2 on this loss.</p>
+    </div>
+
+    <h4>Is more web data simply useless at this scale?</h4>
+    <p>Our first guess was that the model is too small, or that consecutive crawls are too similar, so more pretraining data add nothing. That does not explain why the oracle still improves with the same data and the same number of steps. The mean over seen crawls also changes its support with \(k\), and its early jumps partly reflect harder evaluation sets. So we evaluated every checkpoint again on fixed sets.</p>
+
+    <figure class="fig-block wide" id="fig-3">
+      <button class="frame" data-full="fig/03_fixed_support_report.png" data-cap="Figure 3. Change in NLL relative to the frozen A1 model on fixed evaluation sets: the first 17 crawls (left), and the first crawl and an unseen 2025-26 crawl (right)." aria-label="Enlarge figure 3">
+        <img src="fig/03_fixed_support_report.png" width="2000" height="717" loading="lazy" alt="Change in NLL relative to the frozen first model on fixed evaluation sets: the first 17 crawls, the first crawl, and an unseen 2025 crawl.">
+      </button>
+      <figcaption><b>Figure 3.</b> Change in NLL relative to the frozen \(A_1\) model, on fixed evaluation sets. Left: the first 17 crawls. Right: the first crawl and an unseen 2025-26 crawl. The pretraining-only model (C) is flat on old crawls and improves on the future one; the oracle (stars) improves on both.</figcaption>
+    </figure>
+
+    <figure class="fig-block" id="fig-4">
+      <div id="c-fixed"></div>
+      <figcaption><b>Figure 4.</b> The endpoints of Figure 3 at \(k=41\). Continuing to pretrain leaves the old crawls where they were and improves a crawl from the future; retraining improves both.</figcaption>
+    </figure>
+
+    <ul>
+      <li><strong>The first 17 dumps, held fixed.</strong> C is essentially flat relative to the frozen \(A_1\) model (4.042 &rarr; 4.060; with the TiC-LM recipe, 4.043), while the oracle improves by 0.070.</li>
+      <li><strong>An unseen 2025-26 dump, held fixed.</strong> C improves (3.943 &rarr; 3.888), and the oracle improves more (3.859). Learning only older web text still transfers to future text, the same qualitative finding as the forward transfer in TiC-LM. What transfers is general prediction; the model has no way to know future facts.</li>
+      <li>So &ldquo;continual pretraining does not improve web loss&rdquo; is half true: it does not improve old crawls, and it does improve future ones. The gap between C and the oracle also bundles the learning-rate trajectory, restarts, data order, and mixture (the oracle runs one long, high-peak cosine over shuffled history), so it cannot be read as a pure measure of forgetting.</li>
+    </ul>
+
+    <h4>Instruction data written into the trunk stay there</h4>
+    <ul>
+      <li><strong>Each later dump removes less.</strong> The rise in instruction loss caused by one later dump shrinks over the cycles: 0.6 &rarr; 0.1 nat (math: 1.1 &rarr; 0.25). Past post-training lowers the cost of the next release: after the next pretraining update, the model is closer to its previous instruction level. It still needs an instruction step, only a shorter one. Narrow math data swing about twice as much as the broad mixture and also recover more, which looks like a skill that is overwritten and can be restored.</li>
+      <li><strong>Trunk-and-branch against interleaved.</strong> From the pretraining-only trunk C, 250 instruction-tuning steps on an 8k buffer reach an instruction loss of only 2.273. From N, 50 steps on the same buffer reach 1.909. The branch never saw the earlier slices \(B_j\), whereas N has absorbed 41 of them into its weights. (N also paid for that compute earlier, so this is not a win at equal cost.)</li>
+    </ul>
+    <p>Whether a history helps depends on how hard the stream shifts; <a class="tl" href="#shifts">&sect;3.6</a> repeats the comparison across domains and languages.</p>
+
+    <h3 id="methods"><span class="kicker">3.2 &middot; Methods</span>What mainstream methods do with both kinds of data</h3>
+    <p>We then tested the methods one would reach for first. Each is implemented in its simplest faithful form.</p>
+
+    <div class="table-wrap wide">
+      <div class="table-title">Table 5. Methods tested</div>
+      <div class="table-scroll">
+        <table class="data roomy">
+          <thead><tr><th>Method</th><th>What it does here</th><th>Source</th></tr></thead>
+          <tbody>
+            <tr><th>Replay + AR meta-schedule</th><td>CT / NT (&sect;3.1)</td><td>TiC-LM <a class="cite" href="#ref-1">[1]</a>; Ibrahim et al. <a class="cite" href="#ref-2">[2]</a></td></tr>
+            <tr><th>WSD</th><td>constant-rate trunk; anneal only a release copy (100 steps), while the trunk continues without annealing</td><td>H&auml;gele et al. <a class="cite" href="#ref-3">[3]</a>; WSD-S <a class="cite" href="#ref-4">[4]</a></td></tr>
+            <tr><th>Full-history redo</th><td>the pretraining-only trunk C, then SFT on all of \(B_1..B_k\) at release: the industry&rsquo;s &ldquo;pretrain, then post-train&rdquo;, repeated at every release</td><td>practice</td></tr>
+            <tr><th>Instruction residual</th><td>C&rsquo;s weights plus the fixed \(B_1\) SFT displacement \(\theta_{B_1}-\theta_{A_1}\)</td><td>Jindal et al. <a class="cite" href="#ref-5">[5]</a></td></tr>
+            <tr><th>Weight interpolation</th><td>\(\theta=\theta_{A_k}+\alpha\,(\theta_{B_k}-\theta_{A_k})\), between the states before and after the instruction step of the same cycle</td><td>WiSE-FT <a class="cite" href="#ref-6">[6]</a></td></tr>
+            <tr><th>LAWA</th><td>average the last 4 checkpoints taken after an instruction step, then interpolate with the state before it</td><td>LAWA <a class="cite" href="#ref-7">[7]</a></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <figure class="fig-block wide" id="fig-5">
+      <button class="frame" data-full="fig/02_release_methods_report.png" data-cap="Figure 5. Release points at k = 4, 8, 16, 41 for each method: web loss (left) and instruction loss (right)." aria-label="Enlarge figure 5">
+        <img src="fig/02_release_methods_report.png" width="2000" height="926" loading="lazy" alt="Release points at k = 4, 8, 16, 41 for each continual-learning method: web loss on the left and instruction loss on the right.">
+      </button>
+      <figcaption><b>Figure 5.</b> Release points at \(k=4, 8, 16, 41\). Left: web loss (A), the mean NLL on the crawls seen at each \(k\). Right: instruction loss (B) on the fixed anchor. Interpolation (green) and LAWA with interpolation (teal) improve on the raw release (orange) on both; the full-history redo (+) and the oracle (&#9733;) reach the lowest instruction loss at a high web loss; the fixed \(B_1\) residual (dotted) degrades.</figcaption>
+    </figure>
+
+    <ul>
+      <li><strong>Redo works for instruction loss.</strong> The pretraining-only trunk followed by instruction tuning on the full history reaches 1.772 (oracle: 1.753), through concentrated SFT on everything. It pays the same large cost in web loss as the oracle (5.534 against 5.437), since its weights before SFT are just C.</li>
+      <li><strong>WSD does not change the picture.</strong> At \(k=16\): C 4.034, constant-rate C 4.047, annealed release copy 4.054; constant-rate N &asymp; N. The cosine result is therefore no artifact of annealing the trunk in every cycle. (Longer decays are untested.)</li>
+      <li><strong>The fixed \(B_1\) residual degrades with \(k\)</strong> (instruction loss 2.30 &rarr; 2.80). It is a stale, unscaled patch that does not follow the accumulated instruction data.</li>
+      <li><strong>Interpolation is the main rescue.</strong> At \(k=41\), the raw naive release sits at (web, instruction) = (5.040, 1.948). Interpolating with \(\alpha=0.5\) gives (4.500, 1.847), better on both. Adding LAWA gives (4.590, 1.801): LAWA lowers instruction loss further, and interpolation is what repairs web loss.</li>
+    </ul>
+
+    <figure class="fig-block" id="fig-6">
+      <div id="c-merge"></div>
+      <figcaption><b>Figure 6.</b> The naive model at \(k=41\) along the interpolation path, with the two retrain-style references. \(\alpha=0\) is the state before the instruction step and \(\alpha=1\) the raw release; dashed segments connect the three measured points and say nothing about the path between them. Halfway, the model is better than the raw release on both losses, including the instruction loss that the step was trained to lower.</figcaption>
+    </figure>
+
+    <div class="callout">
+      <span class="label">Why interpolation works, we think</span>
+      <p>The SFT endpoint is where the training objective and the step count put it; nothing makes it the joint optimum of web loss and held-out instruction loss. Stepping back toward the pretraining weights of the same cycle removes part of the disturbance that instruction tuning caused while keeping enough of what it taught. Averaging recent checkpoints may also cancel the noise of individual updates. The oracle cannot have both: its instruction endpoint forces a high web loss. Interpolation keeps instruction loss near the oracle&rsquo;s at a much lower web loss.</p>
+    </div>
+
+    <ul>
+      <li><strong>Interpolation helps the references too.</strong> The redo and the oracle, interpolated at \(\alpha=0.75\), reach (5.048, 1.886) and (4.953, 1.872). The naive model&rsquo;s fixed merge (LAWA with interpolation) is still better on both.</li>
+      <li><strong>A larger model agrees.</strong> On a model 2.7&times; larger (81.7M parameters, \(k=13\)), the naive model with the fixed merge reaches (4.059, 1.497), ahead of the oracle&rsquo;s (4.938, 1.512) on both losses.</li>
+    </ul>
+
+    <h4>Cost depends on how often the model is released</h4>
+    <p>A single model at \(k=41\) costs the same number of training steps for every arm. The costs separate when the model has to be released repeatedly, because the continual model reuses its own prefix and the oracle starts over each time.</p>
+
+    <figure class="fig-block" id="fig-7">
+      <div class="fig-title">Training steps to reach cycle 41</div>
+      <div class="fig-sub">With one release, and with four releases at \(k=4, 8, 16, 41\).</div>
+      <div class="hbars">
+        <div class="hb-group">One release, at cycle 41</div>
+        <span class="hb-name">Naive continual</span><span class="hb-track"><span class="hb-fill" style="--w:38.92%;--c:#dd6b10"></span></span><span class="hb-val">83,018</span>
+        <span class="hb-name">Full-history redo</span><span class="hb-track"><span class="hb-fill" style="--w:38.92%;--c:#8b95a7"></span></span><span class="hb-val">83,018</span>
+        <span class="hb-name">Retrained oracle</span><span class="hb-track"><span class="hb-fill" style="--w:38.92%;--c:#27324a"></span></span><span class="hb-val">83,018</span>
+        <div class="hb-group">Four releases, at cycles 4, 8, 16, 41</div>
+        <span class="hb-name">Naive continual</span><span class="hb-track"><span class="hb-fill" style="--w:38.92%;--c:#dd6b10"></span></span><span class="hb-val">83,018<small>prefix reused</small></span>
+        <span class="hb-name">Repeated redo</span><span class="hb-track"><span class="hb-fill" style="--w:42.2%;--c:#8b95a7"></span></span><span class="hb-val">90,018</span>
+        <span class="hb-name">Repeated oracle</span><span class="hb-track"><span class="hb-fill" style="--w:100%;--c:#27324a"></span></span><span class="hb-val">213,322<small>2.57&times;</small></span>
+      </div>
+      <figcaption><b>Figure 7.</b> Cost in training steps. Four releases cost the continual model nothing extra; the repeated oracle needs 2.57&times; as many steps.</figcaption>
+    </figure>
+
+    <h3 id="plasticity"><span class="kicker">3.3 &middot; Plasticity</span>No progressive loss, and a sign that depends on the target</h3>
+    <p>Forgetting is half of the question. The other half is whether a model with a long history can still learn. Following the plasticity study of Hernandez-Garcia et al. <a class="cite" href="#ref-9">[9]</a>, we copy each checkpoint, train the copy for 400 steps on a target the stream never contains (same data order, optimizer, and learning rate), and report the starting loss, the mean loss over the 400 steps (a normalized area under the curve), and the curve itself. Two targets sit on opposite sides of the instruction data: PG-19 (books: prose, close to web text) and Pile GitHub (code: T&uuml;lu contains coding data, so instruction tuning covers part of it).</p>
+
+    <figure class="fig-block wide" id="fig-8">
+      <button class="frame" data-full="fig/06_probes_claude.png" data-cap="Figure 8. Plasticity probes on PG-19 books (top) and Pile GitHub code (bottom): zero-shot loss, mean loss over 400 probe steps, and the adaptation curve at k = 41." aria-label="Enlarge figure 8">
+        <img src="fig/06_probes_claude.png" width="2000" height="1120" loading="lazy" alt="Plasticity probes on PG-19 books and Pile GitHub code: zero-shot loss, mean loss over 400 probe steps, and adaptation curves at k = 41.">
+      </button>
+      <figcaption><b>Figure 8.</b> Plasticity probes. Rows: PG-19 books (top) and Pile GitHub code (bottom). Columns: zero-shot loss at step 0, mean loss over the 400 probe steps, and the adaptation curve at \(k=41\). Oracle checkpoints are probed before (dashed) and after (dotted) the oracle&rsquo;s instruction stage.</figcaption>
+    </figure>
+
+    <ul>
+      <li><strong>No progressive loss of plasticity over 41 cycles.</strong> Every arm&rsquo;s 400-step mean decreases with \(k\) on both targets (PG-19: C 3.728 &rarr; 3.692; code: C 2.432 &rarr; 2.373, N 2.243 &rarr; 2.111). This differs from the multilingual setting of <a class="cite" href="#ref-9">[9]</a>, where a loss of plasticity sets in. With a slowly drifting time stream, plasticity does not look like the bottleneck.</li>
+      <li><strong>Instruction history changes plasticity, with a sign that depends on the target.</strong>
+        <ul>
+          <li>PG-19: N is about 0.07&ndash;0.10 nat worse than C at every \(k\) (3.796 against 3.692 at \(k=41\)), and the gap does not grow. N sometimes starts better and still ends worse, so a worse starting loss does not explain it.</li>
+          <li>Code: N is 0.26 nat better than C (2.111 against 2.373), and still better at step 400 (1.947 against 2.063).</li>
+          <li>The oracle shows the same flip: after its long instruction stage, PG-19 gets much worse (3.654 &rarr; 4.065) while code gets better (2.338 &rarr; 2.121).</li>
+        </ul>
+      </li>
+    </ul>
+
+    <figure class="fig-block" id="fig-9">
+      <div id="c-plast"></div>
+      <figcaption><b>Figure 9.</b> The 400-step probe mean at \(k=41\), as a difference from the pretraining-only model. Every model that has been instruction-tuned adapts worse to books and better to code; before its instruction stage the oracle is close to zero on both. Two-way replay and joint training are introduced in <a class="tl" href="#mixing">&sect;3.4</a>; the code probe was not reported for two-way replay.</figcaption>
+    </figure>
+
+    <p>Instruction tuning does not damage the ability to learn in general. It moves the model toward instruction-like text and away from web-like prose, and the probe mostly reads the distance to the target.</p>
+
+    <h3 id="mixing"><span class="kicker">3.4 &middot; Mixing the stages</span>Replay and joint training</h3>
+    <p>RL Excursions <a class="cite" href="#ref-10">[10]</a> shows that a post-training objective can enter during pretraining:</p>
+    <blockquote class="paper">
+      <p>&ldquo;RL is effective very early, and often matches the full SFT&rarr;RL pipeline early as well.&rdquo;</p>
+      <footer>RL Excursions <a class="cite" href="#ref-10">[10]</a></footer>
+    </blockquote>
+    <p>Replay is usually treated as a repair applied after the fact: old data are injected again once forgetting has happened. If a model is updated all the time, the more natural question is whether the stages can simply be mixed. Six arms test this (Table 3): instruction replay (NB), two-way replay (NX, NRX), web replay inside the instruction stage (NM), and joint training (NJ, NJ3).</p>
+
+    <figure class="fig-block wide" id="fig-10">
+      <button class="frame" data-full="fig/18_final_stream.png" data-cap="Figure 10. Replay and joint training over 41 cycles: web loss of the release, instruction loss of the release, and instruction loss after the pretraining update and before the instruction update." aria-label="Enlarge figure 10">
+        <img src="fig/18_final_stream.png" width="2000" height="659" loading="lazy" alt="Replay and joint training over 41 cycles: web loss of the release, instruction loss of the release, and instruction loss after the pretraining update, for C, N, NB, NX, NM, NJ, and NJ3.">
+      </button>
+      <figcaption><b>Figure 10.</b> Replay and joint training over 41 cycles. Left: web loss of the release. Middle: instruction loss of the release. Right: instruction loss after \(A_k\) and before \(B_k\), which shows how much survives the next pretraining update. Joint training (NJ, NJ3) keeps web loss close to the pretraining-only trunk C while instruction loss keeps improving.</figcaption>
+    </figure>
+
+    <ul>
+      <li><strong>Old instruction data inside pretraining preserve instruction loss.</strong> Before \(B_{41}\), NB&rsquo;s instruction loss is 1.802, against N&rsquo;s 2.004 (right panel), with web loss unchanged (4.291 against 4.285). NB&rsquo;s own instruction step still costs a lot of web loss (raw release: 4.981).</li>
+      <li><strong>Old web data inside the instruction stage cut the cost in web loss.</strong> NX&rsquo;s raw release is (4.414, 1.927), against N&rsquo;s (5.040, 1.948). NRX &asymp; NX (4.415, 1.929), so more replay of old web data adds nothing; NB &asymp; NX on instruction loss.</li>
+      <li><strong>Joint training balances best.</strong> NJ reaches (4.104, 1.858): web loss close to C&rsquo;s 4.052, while instruction loss keeps improving. NJ3 trades +0.043 in web loss for &minus;0.017 in instruction loss. On the future 2025-26 dump, NJ is at 3.914 (C: 3.888; raw N: 4.710).</li>
+      <li><strong>Plasticity.</strong> NJ&rsquo;s mean on PG-19 is 3.700 (C 3.692, N 3.796, NX 3.750) and its mean on code is 2.117 (&asymp; N): joint training keeps the benefit on the instruction side and the plasticity on the web side (Figure 9).</li>
+    </ul>
+
+    <figure class="fig-block wide" id="fig-11">
+      <button class="frame" data-full="fig/19_tradeoff_report.png" data-cap="Figure 11. The trade-off between web loss and instruction loss at k = 16 and k = 41 for raw, merged, joint, and oracle releases; lower left is better." aria-label="Enlarge figure 11">
+        <img src="fig/19_tradeoff_report.png" width="2000" height="892" loading="lazy" alt="Trade-off between web loss and instruction loss at k = 16 and k = 41 for raw, merged, joint, and oracle releases.">
+      </button>
+      <figcaption><b>Figure 11.</b> The trade-off between web loss and instruction loss at \(k=16\) and \(k=41\); lower left is better. Joint training (NJ, NJ3) sits near the pretraining-only trunk with good instruction loss; merges of the replay arms fill the middle; the oracle still holds the end with the lowest instruction loss, at a much higher web loss. The figure at the top of this post redraws the \(k=41\) panel with the references added.</figcaption>
+    </figure>
+
+    <ul>
+      <li><strong>The interpolation trick also applies to the replay arms:</strong> NB merged (4.553, 1.780), NX merged (4.255, 1.823).</li>
+      <li><strong>No single method dominates.</strong> NJ and NJ3 sit on the left, near C in web loss and with good instruction loss; the oracle still holds the lowest instruction loss.</li>
+      <li>NJ also changes the shape of the learning-rate schedule and resets Adam once per cycle instead of twice, so the effect of mixing alone is not yet isolated.</li>
+    </ul>
+
+    <h3 id="budget"><span class="kicker">3.5 &middot; Budget</span>Update frequency and compute</h3>
+    <p>Two smaller experiments ask how a fixed budget should be spent. Both run to \(k=16\).</p>
+
+    <figure class="fig-block wide" id="fig-12">
+      <button class="frame" data-full="fig/12_frequency.png" data-cap="Figure 12. Update frequency: interpolation points when the instruction side is updated every 1, 2, 4, 8, or 16 dumps, and the lowest web loss among release points with instruction loss at most 1.95." aria-label="Enlarge figure 12">
+        <img src="fig/12_frequency.png" width="2000" height="662" loading="lazy" alt="Update frequency: interpolation points when the instruction side is updated every 1, 2, 4, 8, or 16 dumps, and the lowest web loss among release points with instruction loss at most 1.95.">
+      </button>
+      <figcaption><b>Figure 12.</b> Update frequency, with equal total pretraining and instruction work by \(k=16\): the instruction side is updated every \(P\) dumps with a stage \(P\) times longer. Left: all measured interpolation points. Right: the lowest web loss among release points with instruction loss at most 1.95.</figcaption>
+    </figure>
+
+    <figure class="fig-block" id="fig-13">
+      <div id="c-freq"></div>
+      <figcaption><b>Figure 13.</b> The right panel of Figure 12 as numbers. Updating every one or two dumps gives nearly the same result; from four dumps on, the price in web loss climbs.</figcaption>
+    </figure>
+
+    <ul>
+      <li><strong>Frequent instruction updates are better under this threshold.</strong> Among release points with instruction loss at most 1.95, the lowest web loss is 4.390 and 4.377 for \(P=1\) and 2, against 4.618, 4.711, and 5.324 for \(P=4\), 8, and 16. One caveat: the slices \(B_k\) are i.i.d., so infrequent updates carry no staleness cost yet; their realistic cost is untested.</li>
+    </ul>
+
+    <figure class="fig-block wide" id="fig-14">
+      <button class="frame" data-full="fig/13_compute.png" data-cap="Figure 14. More passes over fixed data, with the learning rate unchanged: interpolation points for more epochs of instruction data (bx) or a longer pretraining stage (ax), and the lowest web loss with instruction loss at most 1.95." aria-label="Enlarge figure 14">
+        <img src="fig/13_compute.png" width="2000" height="662" loading="lazy" alt="More passes over fixed data: interpolation points for more epochs of instruction data or a longer pretraining stage, and the lowest web loss with instruction loss at most 1.95.">
+      </button>
+      <figcaption><b>Figure 14.</b> More passes over fixed data, with the learning rate unchanged (bx: the number of epochs of instruction data, scaled by the factor shown; ax: a longer pretraining stage).</figcaption>
+    </figure>
+
+    <ul>
+      <li><strong>More passes do not substitute for new data.</strong> Going from 2 to 4 to 8 epochs of instruction data makes instruction loss worse (1.999 &rarr; 2.122 &rarr; 2.766). Training 2&ndash;4&times; longer on each dump lowers web loss (4.255 &rarr; 4.120) and washes out instruction loss (after the pretraining update: 2.135 &rarr; 2.799). How to allocate a fixed budget remains open.</li>
+    </ul>
+
+    <h3 id="shifts"><span class="kicker">3.6 &middot; Stronger shifts</span>When the stream shifts harder: domains and languages</h3>
+    <p>The time stream drifts slowly: one crawl resembles the next. Two other streams test what happens when the distribution moves much further between cycles (Table 1).</p>
+
+    <h4>Domains: every switch is expensive, and the damage does not accumulate</h4>
+
+    <figure class="fig-block wide" id="fig-15">
+      <button class="frame" data-full="fig/08_domain.png" data-cap="Figure 15. The domain stream (Pile CC, GitHub, PMC, FreeLaw in rotation): four-domain mean after the pretraining update and after the instruction update, and release choices at k = 16." aria-label="Enlarge figure 15">
+        <img src="fig/08_domain.png" width="2000" height="568" loading="lazy" alt="Domain stream: four-domain mean NLL after the pretraining update and after the instruction update, and release choices at k = 16.">
+      </button>
+      <figcaption><b>Figure 15.</b> The domain stream (Pile CC &rarr; GitHub &rarr; PMC &rarr; FreeLaw). Left and middle: endpoints taken at the same phase of the rotation, every four rounds, after the pretraining update and after the instruction update. Right: release choices at \(k=16\). C and N are the arms of Table 3, R adds replay, and stars mark the oracle; W is a further variant that this post does not discuss.</figcaption>
+    </figure>
+
+    <ul>
+      <li><strong>Per-switch interference.</strong> Every switch costs a lot on the domain just left. Endpoints taken at the same phase of the rotation nevertheless stay roughly stable from round to round, so the interference of each switch does not add up to a growing inability to learn.</li>
+      <li><strong>Stable endpoints still sit far from the oracle.</strong> Without replay, the four-domain mean barely moves across rounds and remains well above the retrained oracle (stars). Stability here should not be mistaken for the absence of forgetting.</li>
+      <li><strong>Replay is much stronger than in the time stream.</strong> With replay, the four-domain mean after the pretraining update drops from 4.274 (pretraining only) to 3.499, and the instruction loss measured after the pretraining update from 5.196 to 3.365.</li>
+    </ul>
+
+    <h4>Languages: a history can hurt</h4>
+    <p>The language stream is the sharpest switch: eight languages in sequence, for eight cycles. At the end we run one fixed probe on Vietnamese, with the same initialization and the same exposure in every arm.</p>
+
+    <figure class="fig-block" id="fig-16">
+      <div class="fig-title">Final loss of a fixed Vietnamese probe</div>
+      <div class="fig-sub">NLL in nats; lower is better.</div>
+      <div class="hbars">
+        <span class="hb-name">Stationary mixture of the same data</span><span class="hb-track"><span class="hb-fill" style="--w:60.02%;--c:#0b9488"></span></span><span class="hb-val">1.393</span>
+        <span class="hb-name">Random initialization</span><span class="hb-track"><span class="hb-fill" style="--w:64.8%;--c:#8b95a7"></span></span><span class="hb-val">1.504</span>
+        <span class="hb-name">Sequential history</span><span class="hb-track"><span class="hb-fill" style="--w:100%;--c:#dd6b10"></span></span><span class="hb-val">2.321</span>
+      </div>
+      <figcaption><b>Figure 16.</b> After eight languages in sequence, the model learns the probe worse than a model that starts from random weights, and far worse than one trained on the same data as a stationary mixture.</figcaption>
+    </figure>
+
+    <p>With a strong enough shift, history can hurt later learning. Taken together, the two streams bound the main result. Over time, where consecutive crawls differ little, continual training stays close to retraining. As the shift grows, replay becomes necessary, and at the extreme a sequential history is a handicap. Our model is also small relative to all the data it sees, which probably sharpens the interference.</p>
+
+    <h2 id="takeaways"><span class="no">04</span>Takeaways</h2>
+    <div class="callout warm">
+      <span class="label">Takeaway</span>
+      <p>The oracle still has the best result on each loss taken alone. The continual model is not far behind, is often more balanced (with interpolation, or with joint training), shows no accumulating loss of plasticity in the time stream, and is much cheaper once the model has to be released repeatedly.</p>
+    </div>
+    <p><strong>A release need not be the last iterate.</strong> The best releases in this study were assembled from several points of one trajectory: an interpolation between the states before and after an instruction step, or an average of recent checkpoints. Halfway along the interpolation, the model was better than its own endpoint on both losses.</p>
+    <p><strong>Instruction tuning accumulates.</strong> Each instruction step leaves something that later pretraining removes less of, and a model that has absorbed 41 slices needs a fifth of the steps to reach a lower instruction loss than a branch taken from a trunk that never saw them.</p>
+    <p><strong>How much history helps depends on the stream.</strong> Slow drift over time is the friendly case. Domain rotation needs replay, and a sequence of languages leaves the model worse off than a fresh start.</p>
+
+    <h2 id="next"><span class="no">05</span>What comes next</h2>
+    <p>Three directions follow from these results.</p>
+    <p><strong>How should a checkpoint be judged?</strong> The oracle has the lowest pretraining loss and the lowest instruction loss, each at a different moment, and it is also the least balanced release on the map. This suggests that minimizing either loss is a poor way to decide whether a checkpoint is good. A model that keeps being updated needs richer measures: what it retains, what it can still learn, and what it offers the stage that follows. Loss alone does not separate forgetting from plasticity cleanly, and we do not yet understand why the merges that help do so. We are especially curious whether a more balanced checkpoint is a better starting point for reinforcement learning.</p>
+    <p><strong>Mix earlier, and bring everything into one stream.</strong> Joint training was the most balanced arm: mixing each cycle&rsquo;s instruction data with its web data kept web loss near the pretraining-only model while instruction loss went on improving. This hints that instruction data should enter pretraining early, perhaps from the start, and that the final model may be better for it. It also raises a larger question: can reinforcement learning be integrated in the same way, so that pretraining, supervised fine-tuning, and RL all advance within a single stream?</p>
+    <p><strong>Fast and slow updates.</strong> Nested Learning <a class="cite" href="#ref-11">[11]</a> describes a model&rsquo;s components by how often they are updated; Fast-Slow Training <a class="cite" href="#ref-12">[12]</a> and WHALE <a class="cite" href="#ref-13">[13]</a> move the fast channel into the context or the harness. Our stream has the same shape in miniature: frequent instruction updates on top of a slowly moving pretraining trunk. A natural next test is to make the fast channel faster and lighter, and to measure what survives when it is consolidated into the slow one.</p>
+
+    <div class="endmatter">
+      <h2 id="ack">Acknowledgments</h2>
+      <p>This is joint work with <a class="tl" href="https://azanette.com/" target="_blank" rel="noopener">Prof. Andrea Zanette</a> at Carnegie Mellon University, who posed the question and advised the project throughout.</p>
+
+      <h2 id="cite">Citation</h2>
+      <p>If you find this useful, please cite it as:</p>
+      <div class="bibbox"><button class="copy">Copy</button><pre>@misc{liang2026continualstream,
+  title        = {Can One Model Keep Learning from a Stream of
+                  Pretraining and Post-Training Data?},
+  author       = {Liang, Zhiqi and Zanette, Andrea},
+  year         = {2026},
+  howpublished = {Research blog},
+  url          = {https://zkadelzq.github.io/blog/2026/continual-stream/}
+}</pre></div>
+
+      <h2 id="refs">References</h2>
+      <ol class="refs">
+        <li id="ref-1">Jeffrey Li et al. TiC-LM: A Web-Scale Benchmark for Time-Continual LLM Pretraining. <a href="https://arxiv.org/abs/2504.02107" target="_blank" rel="noopener">arXiv:2504.02107</a>, 2025.</li>
+        <li id="ref-2">Adam Ibrahim et al. Simple and Scalable Strategies to Continually Pre-train Large Language Models. <a href="https://arxiv.org/abs/2403.08763" target="_blank" rel="noopener">arXiv:2403.08763</a>, 2024.</li>
+        <li id="ref-3">Alexander H&auml;gele et al. Scaling Laws and Compute-Optimal Training Beyond Fixed Training Durations. <a href="https://arxiv.org/abs/2405.18392" target="_blank" rel="noopener">arXiv:2405.18392</a>, 2024.</li>
+        <li id="ref-4">Kaiyue Wen et al. Understanding Warmup-Stable-Decay Learning Rates: A River Valley Loss Landscape Perspective. <a href="https://arxiv.org/abs/2410.05192" target="_blank" rel="noopener">arXiv:2410.05192</a>, 2024.</li>
+        <li id="ref-5">Ishan Jindal et al. Balancing Continuous Pre-Training and Instruction Fine-Tuning: Optimizing Instruction-Following in LLMs. <a href="https://arxiv.org/abs/2410.10739" target="_blank" rel="noopener">arXiv:2410.10739</a>, 2024.</li>
+        <li id="ref-6">Mitchell Wortsman et al. Robust Fine-Tuning of Zero-Shot Models. <a href="https://arxiv.org/abs/2109.01903" target="_blank" rel="noopener">arXiv:2109.01903</a>, 2021.</li>
+        <li id="ref-7">Jean Kaddour. Stop Wasting My Time! Saving Days of ImageNet and BERT Training with Latest Weight Averaging. <a href="https://arxiv.org/abs/2209.14981" target="_blank" rel="noopener">arXiv:2209.14981</a>, 2022.</li>
+        <li id="ref-8">Nathan Lambert et al. T&uuml;lu 3: Pushing Frontiers in Open Language Model Post-Training. <a href="https://arxiv.org/abs/2411.15124" target="_blank" rel="noopener">arXiv:2411.15124</a>, 2024.</li>
+        <li id="ref-9">J. Fernando Hernandez-Garcia, Tom&aacute;s Figliolia, and Beren Millidge. Can Scale Save Us From Plasticity Loss in Large Language Models? <a href="https://arxiv.org/abs/2606.24752" target="_blank" rel="noopener">arXiv:2606.24752</a>, 2026.</li>
+        <li id="ref-10">Rachit Bansal, Clara Mohri, Tian Qin, David Alvarez-Melis, and Sham Kakade. RL Excursions during Pre-Training: Re-examining Policy Optimization for LLM Training. <a href="https://arxiv.org/abs/2606.04272" target="_blank" rel="noopener">arXiv:2606.04272</a>, 2026.</li>
+        <li id="ref-11">Ali Behrouz, Meisam Razaviyayn, Peilin Zhong, and Vahab Mirrokni. Nested Learning: The Illusion of Deep Learning Architectures. <a href="https://arxiv.org/abs/2512.24695" target="_blank" rel="noopener">arXiv:2512.24695</a>, 2025.</li>
+        <li id="ref-12">Rishabh Tiwari et al. Learning, Fast and Slow: Towards LLMs That Adapt Continually. <a href="https://arxiv.org/abs/2605.12484" target="_blank" rel="noopener">arXiv:2605.12484</a>, 2026.</li>
+        <li id="ref-13">Haechan Kim, Yoonho Lee, Gisang Lee, Chelsea Finn, and Kangwook Lee. WHALE: A Simple Recipe for Joint Harness-Weight Optimization. <a href="https://arxiv.org/abs/2609.00196" target="_blank" rel="noopener">arXiv:2609.00196</a>, 2026.</li>
+      </ol>
+
+      <div class="post-nav">
+        <a class="prev" href="../stationary-decoding/"><span class="dir">&larr; Previous</span><span class="ttl">Does Regularization-to-Convergence Beat Oracle Early Stopping?</span></a>
+        <a class="next" href="../session-relay/"><span class="dir">Next &rarr;</span><span class="ttl">When the Task Outgrows Any Context Window</span></a>
+      </div>
+    </div>
+  </article>
+</div>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>&copy; 2026 Zhiqi Liang &middot; San Diego, California</span>
+    <span><a href="../../../">Home</a> &middot; <a href="../../../#work">Research</a> &middot; <a href="#main">Back to top &uarr;</a></span>
+  </div>
+</footer>
+
+<div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Figure" hidden>
+  <button class="lb-close" id="lbClose" aria-label="Close">&times;</button>
+  <figure><img id="lbImg" alt=""><figcaption id="lbCap"></figcaption></figure>
+</div>
+
+<script src="../../../assets/vendor/katex/katex.min.js" defer></script>
+<script src="../../../assets/vendor/katex/auto-render.min.js" defer></script>
+<script src="../../../assets/js/site.js" defer></script>
+<script src="../../../assets/js/charts.js" defer></script>
+<script src="../../../assets/js/article.js" defer></script>
+<script src="page.js" defer></script>
+</body>
+</html>

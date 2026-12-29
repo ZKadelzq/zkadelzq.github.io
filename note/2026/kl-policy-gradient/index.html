@@ -1,0 +1,1141 @@
+<!doctype html>
+<html lang="en" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Why Does Policy-Gradient Training Stall? · Zhiqi Liang</title>
+<meta name="description" content="A study note. On a softmax bandit, the gradient of the KL-regularized objective is the step toward the optimum multiplied by the covariance of the current policy. That factor explains why training can stall, and the note works out whether and how each modern optimizer undoes it.">
+<meta property="og:title" content="Why Does Policy-Gradient Training Stall? KL-Regularized Policy Gradient under Modern Optimizers">
+<meta property="og:description" content="The gradient of KL-regularized policy gradient on a softmax bandit, derived by hand, and what the natural gradient, Adam, Muon, Shampoo, and K-FAC each do about the factor that makes training stall.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://zkadelzq.github.io/note/2026/kl-policy-gradient/">
+<link rel="canonical" href="https://zkadelzq.github.io/note/2026/kl-policy-gradient/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231d5fd6'/%3E%3Ctext x='32' y='43' font-family='Helvetica,Arial,sans-serif' font-size='30' font-weight='700' fill='%23fff' text-anchor='middle'%3EZL%3C/text%3E%3C/svg%3E">
+<link rel="preload" href="../../../assets/fonts/HankenGrotesk-var-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../../assets/vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../../../assets/css/site.css">
+<link rel="stylesheet" href="../../../assets/css/article.css">
+<script>document.documentElement.classList.remove('no-js');</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<nav class="nav" id="nav" data-solid aria-label="Primary">
+  <div class="wrap">
+    <a class="brand" href="../../../">Zhiqi Liang</a>
+    <button class="nav-toggle" id="navToggle" aria-label="Open menu" aria-expanded="false" aria-controls="navLinks">
+      <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 6.5h16M3 11h16M3 15.5h16"/></svg>
+    </button>
+    <div class="nav-links" id="navLinks">
+      <a href="../../../#about">About</a>
+      <a href="../../../#research">Research</a>
+      <a href="../../../#notes" class="on">Notes</a>
+      <a href="../../../#education">Education</a>
+      <a href="../../../#teaching">Teaching &amp; Service</a>
+      <a href="../../../#honors">Honors</a>
+      <a href="../../../#beyond">Beyond</a>
+    </div>
+  </div>
+</nav>
+
+<main id="main">
+<header class="post-head">
+  <div class="wrap">
+    <div class="inner">
+      <p class="crumb"><a href="../../../">Zhiqi Liang</a><span class="sep">&rsaquo;</span><a href="../../../#notes">Notes</a><span class="sep">&rsaquo;</span><span class="here">KL-regularized policy gradient</span></p>
+      <p class="post-date"><span class="kind">Study note</span><span class="dot">&middot;</span>2026</p>
+      <h1>Why Does <span class="nw">Policy-Gradient</span> Training Stall? <span class="nw">KL-Regularized</span> Policy Gradient under Modern Optimizers</h1>
+      <p class="dek">Notes from two months of derivations by hand. On a softmax bandit, the gradient of the KL-regularized objective is the step toward the optimum, multiplied by the covariance of the current policy. That one factor explains the stall. I study whether and how each modern optimizer undoes it, and which assumption it relies on.</p>
+      <div class="byline">
+        <img src="../../../assets/img/zhiqi-liang-small.jpg" width="38" height="38" alt="">
+        <span>By <a href="../../../">Zhiqi Liang</a> <span class="aff">&middot; guided by <a href="https://sadhikamalladi.github.io" target="_blank" rel="noopener">Prof. Sadhika Malladi</a>, UC San Diego</span></span>
+      </div>
+    </div>
+
+    <figure class="post-hero">
+      <div class="hero-card">
+        <div id="c-stall"></div>
+        <figcaption class="cap">Exact gradient ascent on a four-arm softmax bandit, started at the reference policy. Rewards are 1, 0.9, 0, 0 and <span class="nw">\(\beta=0.01\);</span> the reference puts half of its mass on the second arm and the labelled share on the best arm. Both methods use step size 1, and each dot marks the first update with regret below <span class="nw">\(10^{-3}\).</span> Recomputed from the update rule in <a class="tl" href="#gradient">Section 2</a>.</figcaption>
+      </div>
+    </figure>
+  </div>
+</header>
+
+<div class="wrap post-grid">
+  <aside class="toc" aria-label="Contents">
+    <h2>Contents</h2>
+    <ol>
+      <li><a href="#start">Background and what I did</a></li>
+      <li><a href="#setting">The smallest problem that still stalls</a></li>
+      <li><a href="#gradient">Deriving the gradient</a></li>
+      <li><a href="#filter">What the covariance does to the step</a></li>
+      <li><a href="#npg">The natural gradient</a></li>
+      <li><a href="#optimizers">Cheaper preconditioners</a></li>
+      <li><a href="#cases">Reading the hard cases</a>
+        <ol>
+          <li><a href="#control">A positive control</a></li>
+          <li><a href="#floor">The floor that did not appear</a></li>
+          <li><a href="#magnitude">Magnitude and robustness</a></li>
+        </ol>
+      </li>
+      <li><a href="#takeaways">My main takeaway</a></li>
+      <li><a href="#ack">Acknowledgments</a></li>
+    </ol>
+    <div class="toc-foot">
+      <a href="../../../#notes">&larr; All study notes</a>
+    </div>
+  </aside>
+
+  <article class="prose studynote">
+    <section id="start">
+      <p class="lead">Reinforcement learning stalls easily, and for many reasons. The policy&rsquo;s entropy collapses, the reward gets hacked, the KL penalty locks the policy near its reference, or new training erases what the model could already do. Most of what we know about these failures is empirical: a curve goes flat, and the symptom gets a name.</p>
+      <p>I met the problem the same way. In an earlier project I kept training a model on the same set of interactions and watched it stop improving. Under DPO <a class="cite" href="#ref-1">[1]</a> it got steadily worse. I could plot the degradation. I could not say what in the update caused it.</p>
+      <p>This note takes up the question from the side of theory, through the objective and the optimizer. The topic was introduced to me by <a class="tl" href="https://sadhikamalladi.github.io" target="_blank" rel="noopener">Prof. Sadhika Malladi</a>: how modern optimizers behave on KL-regularized policy gradient, the objective that DPO starts from. My starting point was Prof. Malladi&rsquo;s write-up <a class="cite" href="#ref-2">[2]</a>, and recent work by Prof. Malladi and collaborators <a class="cite" href="#ref-3">[3]</a> studies the same kind of collapse in post-training. On a softmax bandit the whole question fits on paper, and every quantity in it can be computed exactly.</p>
+      <p>The write-up is concise, and my work over these two months was the reasoning behind it. I strictly followed the rule of doing every derivation and every line of experiment code myself, without AI tools. What I did:</p>
+      <ul>
+        <li><strong>Built up to the setting from my own foundations.</strong> I started from my earlier notes on <a class="tl" href="https://flawless-vinca-feb.notion.site/Numerical-Optimization-From-Local-Geometry-to-Adaptive-Algorithms-38681fd32425802ea5eaf399d39c059a?source=copy_link" target="_blank" rel="noopener">numerical optimization</a>, <a class="tl" href="https://flawless-vinca-feb.notion.site/Stochastic-Search-Optimization-in-Distribution-Space-38681fd32425803baaf0c104cd1f44de?source=copy_link" target="_blank" rel="noopener">stochastic search</a>, and <a class="tl" href="https://flawless-vinca-feb.notion.site/Reinforcement-Learning-From-Bellman-Equations-to-Policy-Gradient-38681fd324258035bbefdeb7fb77d1c9?source=copy_link" target="_blank" rel="noopener">reinforcement learning</a>, and bridged from there to this problem: the score function, the Fisher information, the policy gradient theorem, and then the gradient of the KL-regularized objective, each derived by hand.</li>
+        <li><strong>Reformulated the optimizers in one language.</strong> I went back to the papers behind the natural gradient, Adam, K-FAC, Shampoo, and Muon, and rewrote each update as a preconditioner, so that all of them answer the same question: when does it equal the inverse Fisher?</li>
+        <li><strong>Reasoned through the hard cases.</strong> I worked out for each optimizer what the theory says it should do before comparing with the reported regret, and I reproduced the experiments to check my understanding.</li>
+        <li><strong>Explained the intuition in my own words.</strong> Each main step comes with a picture of its geometry, computed from the formulas in the text.</li>
+      </ul>
+      <p>The problem setting, the hard cases with their conclusions, and the reference-whitened optimizers originates from Prof. Malladi&rsquo;s <a class="cite" href="#ref-2">[2]</a>. The derivations and the reasoning written out here are my own. The sections follow the order in which I came to understand things, and the fold-outs under each one hold the notes themselves: A and B are the background I rebuilt first, I is the setting, and II works through the hard cases. Inside them, <span class="arr">&rarr;</span> marks a derivation step and <span class="arr why">&larr;</span> the reason or intuition behind it.</p>
+    </section>
+
+    <h2 id="setting"><span class="no">01</span>The smallest problem that still stalls</h2>
+    <p>Nothing about the stall needs a language model. Take a contextual bandit with a single step: see a context <span class="nw">\(x\),</span> sample an action <span class="nw">\(y\),</span> receive a reward <span class="nw">\(r(x,y)\),</span> and stop. With no next state there is no credit assignment, and with exact gradients there is no sampling noise. Whatever still goes wrong has to come from geometry, meaning the way a change in the parameters moves the distribution.</p>
+    <p>The objective pays the policy for reward and charges it, at rate <span class="nw">\(\beta\),</span> for moving away from a reference policy:</p>
+    <div class="eq split cont"><span class="eq-part">\(\displaystyle J_\beta(\theta)=\mathbb{E}_{x,\,y\sim\pi_\theta}\big[r(x,y)\big]\)</span><span class="eq-part">\(\displaystyle {}-\beta\,\mathbb{E}_x\Big[D_{\mathrm{KL}}\big(\pi_\theta(\cdot\mid x)\,\big\|\,\pi_{\mathrm{ref}}(\cdot\mid x)\big)\Big].\)</span></div>
+    <p>Maximizing over the probabilities directly, with a Lagrange multiplier for normalization, gives the optimum in closed form (note <a class="tl" href="#sec-A3">A3</a>), so the regret of any optimizer can be measured down to machine precision:</p>
+    <div class="eq">$$\pi^\star_\beta(y\mid x)\;\propto\;\pi_{\mathrm{ref}}(y\mid x)\,\exp\!\big(r(x,y)/\beta\big).$$</div>
+    <p>The policy is a softmax over linear features, <span class="nw">\(\pi_\theta(y)\propto\exp(\phi(y)^\top\theta)\),</span> and one knob changes the features: \(\phi(y)=U^\top e_y\) for an orthogonal matrix <span class="nw">\(U\),</span> swept from the identity to a Hadamard matrix. At \(U=I\) each arm owns one coordinate of <span class="nw">\(\theta\).</span> At \(U=H\) every logit mixes all the coordinates. In distribution space the problem is the same along the whole sweep, and what changes is the basis in which an optimizer sees it. A method that uses the true geometry should therefore give the same regret for every <span class="nw">\(U\).</span> A method that succeeds only near \(U=I\) owes its success to the basis lining up with its own coordinates.</p>
+    <div class="folds">
+      <p class="folds-label">Notes for this section</p>
+      <details class="fold" id="sec-I-1"><summary><span class="t"><span class="k">I.1</span><span class="tt">Problem and notation</span></span><span class="hint">my notes</span></summary>
+<div class="inner">
+<p><strong>Objective:</strong> a KL-regularized contextual bandit,</p>
+<div class="eq">$$J_\beta(\theta) = \mathbb{E}_{x,\,y\sim\pi_\theta}[r(x,y)] - \beta\,\mathbb{E}_x\big[D_{\rm KL}(\pi_\theta(\cdot|x)\,\|\,\pi_{\rm ref}(\cdot|x))\big],$$</div>
+<p>with closed-form maximizer \(\pi^\star_\beta(y|x)\propto\pi_{\rm ref}(y|x)\exp(r(x,y)/\beta)\) (derived by Lagrange multipliers in [<a class="tl" href="#sec-A3">A3</a>]). Regret is \(J_\beta^\star - J_\beta(\pi_T)\) at the last iterate.</p>
+<ul>
+<li><strong>Why a one-step contextual bandit.</strong> Sample <span class="nw">\(y\),</span> receive <span class="nw">\(r(x,y)\),</span> no next state <span class="arr why" title="reason or intuition">&larr;</span> this removes credit assignment entirely, so <em>all</em> difficulty comes from the geometry of the distribution space (how \(\theta\) moves <span class="nw">\(\pi_\theta\)),</span> which is exactly what a preconditioner is supposed to handle.</li>
+</ul>
+<p><strong>Two parametrizations, one rotation knob.</strong> Everything is parametrized by an orthogonal matrix \(U\) swept from a Hadamard matrix \(H\) to the identity <span class="nw">\(I\):</span></p>
+<div class="table-wrap"><div class="table-scroll"><table class="data compact">
+<thead><tr>
+<th></th>
+<th><strong>Vector bandit</strong> (Setting 1)</th>
+<th><strong>Matrix bandit</strong> (Settings 2 to 5)</th>
+</tr></thead><tbody>
+<tr><th>where \(U\) enters</th><td>action features \(\phi(y)=U^\top e_y\in\mathbb{R}^K\) (column \(y\) of <span class="nw">\(U^\top\))</span></td><td>context features \(\phi(x_i)=U_{i,:}\in\mathbb{R}^D\) (row \(i\) of <span class="nw">\(U\));</span> output features stay one-hot</td></tr>
+<tr><th>parameter</th><td>\(\theta\in\mathbb{R}^K\)</td><td><span class="nw">\(W\in\mathbb{R}^{K\times D}\),</span> \(P=KD\)</td></tr>
+<tr><th>logits</th><td><span class="nw">\(\ell_y=\phi(y)^\top\theta\),</span> stacked over \(y\) into \(\ell\in\mathbb{R}^K\)</td><td>\(\ell=W\phi(x)\in\mathbb{R}^K\)</td></tr>
+<tr><th>policy</th><td>\(\pi_\theta(y)=\mathrm{softmax}_y(\ell)\propto\exp(\phi(y)^\top\theta)\)</td><td>\(\pi_W(y\vert x)=\mathrm{softmax}_y(W\phi(x))\)</td></tr>
+<tr><th>\(U=I\) (coherence <span class="nw">\(\mu(U)=\max_{ij}\vert U_{ij}\vert =1\))</span></th><td><span class="nw">\(\phi(y)=e_y\):</span> logit \(y\) <em>is</em> <span class="nw">\(\theta_y\),</span> one parameter per arm</td><td><span class="nw">\(\phi(x_i)=e_i\):</span> <span class="nw">\(\ell=W_{:,i}\),</span> one column per context, contexts fully decoupled (each column is its own \(K\)-arm bandit)</td></tr>
+<tr><th>\(U=H\) (lowest coherence, <span class="nw">\(\vert U_{ij}\vert =1/\sqrt n\))</span></th><td>\(\phi(y)\) dense: every logit is a weighted sum of <em>all</em> \(\theta\) coordinates, arms share coordinates</td><td>\(\phi(x_i)\) dense: \(\ell\) is a weighted sum of <em>all</em> columns, contexts coupled through shared coordinates</td></tr>
+</tbody></table></div></div>
+<ul>
+<li><strong>What the sweep controls.</strong> Moving \(U\) from \(I\) to \(H\) continuously turns “each arm / context owns its own coordinate” into “everything is mixed across coordinates”. In Fisher language (<a class="tl" href="#sec-I-2">I.2</a>, <a class="tl" href="#sec-I-5">I.5</a>): the Fisher is (block-)diagonal in the parameter basis at \(U=I\) and dense otherwise.</li>
+<li><strong>Why Hadamard instead of a random rotation.</strong> All entries of \(H\) have the same magnitude, so \(H\) is the deterministic, reproducible representative of “maximally incoherent with the standard basis” (the same construction compressed sensing uses as the worst case for sparsity vs. the standard basis) <span class="arr why" title="reason or intuition">&larr;</span> one extreme point that stands for the hardest class of rotations, and nothing depends on a seed.</li>
+<li><strong>What the sweep buys.</strong> Rotation-equivariant methods (NPG, RW-NPG, K-FAC when its assumption holds) must be flat across the sweep because they use the true geometry, which does not care in which basis it is described. Rotation-sensitive methods (SignPG, Adam) must show a trend: good at <span class="nw">\(U=I\),</span> worse toward \(H\) <span class="arr" title="derivation step">&rarr;</span> the trend <em>itself</em> is the evidence that their success at a single \(U\) comes from basis alignment.</li>
+</ul>
+</div></details>
+      <details class="fold" id="sec-A3"><summary><span class="t"><span class="k">A3</span><span class="tt">Lagrange multipliers and the KL-regularized closed form</span></span><span class="hint">background</span></summary>
+<div class="inner">
+<p><strong>Tangency intuition.</strong> For \(\max f(x)\) s.t. <span class="nw">\(g(x)=c\):</span> as long as the constraint curve <em>crosses</em> a level set of <span class="nw">\(f\),</span> one can keep moving along the constraint to a higher level set. At the optimum the constraint is <em>tangent</em> to the level set, i.e. \(\nabla f\) has no component along the constraint surface: <span class="nw">\(\nabla f(x^\star)=\lambda\nabla g(x^\star)\).</span></p>
+<ul>
+<li>Unconstrained form: <span class="nw">\(\mathcal{L}(x,\lambda)=f(x)-\lambda(g(x)-c)\);</span> \(\partial_x\mathcal{L}=0\) recovers the tangency condition, \(\partial_\lambda\mathcal{L}=0\) recovers the constraint.</li>
+<li>It is a <em>necessary</em> condition that can always be written down; whether it can be <em>solved</em> in closed form depends on the choice of variable: pick the variable in which objective and constraint are elementary.</li>
+</ul>
+<p><strong>KL-regularized objective, closed form</strong> (used in <a class="tl" href="#sec-I-1">I.1</a>). Maximize over the probability vector \(\pi\) (not over network parameters, because in \(\pi\) everything is elementary):</p>
+<div class="eq">$$\mathcal{L}=\sum_y\pi(y)r(y)-\beta\sum_y\pi(y)\log\frac{\pi(y)}{\pi_{\rm ref}(y)}+\lambda\Big(1-\sum_y\pi(y)\Big).$$</div>
+<ul>
+<li>Treat each \(\pi(y_0)\) as an independent coordinate: \(\partial\mathcal{L}/\partial\pi(y_0)=r(y_0)-\beta\big(\log\tfrac{\pi(y_0)}{\pi_{\rm ref}(y_0)}+1\big)-\lambda=0\) <span class="arr" title="derivation step">&rarr;</span> \(\pi(y_0)=\pi_{\rm ref}(y_0)\exp\!\big(-1-\tfrac\lambda\beta\big)\exp\!\big(\tfrac{r(y_0)}\beta\big)\).</li>
+<li>The \(y\)-independent factor \(\exp\!\big(-1-\tfrac\lambda\beta\big)\) is fixed by \(\sum_y\pi(y)=1\) and is the normalizer \(1/Z\) <span class="arr" title="derivation step">&rarr;</span> <span class="nw">\(\pi^\star(y)=\dfrac1Z\pi_{\rm ref}(y)\exp(r(y)/\beta)\).</span></li>
+<li><span class="arr why" title="reason or intuition">&larr;</span> any “maximize a linear expectation + KL penalty” problem has a solution of the form reference × <span class="nw">\(\exp(\text{something}/\beta)\).</span> (It is tabular; DPO inverts it to express the reward through the optimal policy.)</li>
+</ul>
+</div></details>
+    </div>
+
+    <h2 id="gradient"><span class="no">02</span>Deriving the gradient</h2>
+    <p>I started from the score function, the starting point for any objective that is an expectation over a parametrized distribution (notes <a class="tl" href="#sec-A1">A1</a> and <a class="tl" href="#sec-A2">A2</a>). For the softmax policy it is the feature of the sampled action minus the average feature under the current policy:</p>
+    <div class="eq">$$\nabla_\theta\log\pi_\theta(y)=\phi(y)-\mathbb{E}_{y'\sim\pi_\theta}\big[\phi(y')\big]=:\bar\phi_\theta(y).$$</div>
+    <p>The Fisher information is the second moment of the score, so for this family it is the covariance of the features under the policy:</p>
+    <div class="eq">$$F(\theta)=\mathbb{E}_{y\sim\pi_\theta}\big[\bar\phi_\theta(y)\,\bar\phi_\theta(y)^\top\big]=\mathrm{Cov}_{\pi_\theta}[\phi]=:\Sigma_\theta.$$</div>
+    <p>At \(U=I\) this matrix is <span class="nw">\(\mathrm{diag}(\pi_\theta)-\pi_\theta\pi_\theta^\top\),</span> with diagonal entries <span class="nw">\(\pi_i(1-\pi_i)\).</span> The variance of an arm is bounded by its mass, and every worked example later comes back to this fact. Figure 1 shows where it comes from.</p>
+
+    <figure class="fig-block" id="fig-score">
+      <div class="fig-title">Figure 1 &middot; The covariance is the spread of the scores</div>
+      <div class="fig-sub">Three arms at <span class="nw">\(U=I\).</span> The arrow from the average feature (white dot) to an arm is that arm&rsquo;s score, drawn as thick as the arm&rsquo;s probability. The ellipse is one standard deviation of the scores.</div>
+      <div class="schema geo" id="geo-score">
+        <div class="geo-three">
+          <div class="cell"><svg viewBox="0 0 240 246" data-p="1,1,1" role="img" aria-label="A policy with equal mass on three arms: three arrows of equal length and thickness, and a round covariance"></svg><p><b>Spread out.</b> Every arrow is long and every arrow gets sampled. The covariance is round.</p></div>
+          <div class="cell"><svg viewBox="0 0 240 246" data-p="0.05,0.5,0.45" role="img" aria-label="A policy with little mass on the best arm: a thin arrow to the best arm, and a covariance that is flat in its direction"></svg><p><b>Little mass on the best arm.</b> Its arrow is long but rarely sampled. The covariance is thin in that direction.</p></div>
+          <div class="cell"><svg viewBox="0 0 240 246" data-p="0.02,0.95,0.03" role="img" aria-label="A policy concentrated on the decoy: a short thick arrow, two long thin arrows, and a small covariance"></svg><p><b>Concentrated.</b> The arrow sampled almost every time has almost no length. The covariance shrinks.</p></div>
+        </div>
+      </div>
+    </figure>
+
+    <p>The reward term of the gradient is the policy-gradient theorem with a one-step trajectory. If the reward is linear in the same features, <span class="nw">\(r(y)=\phi(y)^\top\theta^\star\),</span> it reduces to <span class="nw">\(\Sigma_\theta\,\theta^\star\).</span> For the KL term, let \(\mu(\theta)=\mathbb{E}_{\pi_\theta}[\phi]\) be the mean feature. The divergence is then \(\mu(\theta)^\top(\theta-\theta_{\mathrm{ref}})-\log Z(\theta)\) plus a constant, and differentiating it gives</p>
+    <div class="eq split cont"><span class="eq-part">\(\displaystyle \nabla_\theta D_{\mathrm{KL}}=\underbrace{\Sigma_\theta\,(\theta-\theta_{\mathrm{ref}})}_{\text{Jacobian of }\mu}+\underbrace{\mu(\theta)}_{\text{product rule}}-\underbrace{\mu(\theta)}_{\nabla\log Z}\)</span><span class="eq-part">\(\displaystyle {}=\Sigma_\theta\,(\theta-\theta_{\mathrm{ref}}).\)</span></div>
+    <p>The covariance comes back because it is also the Jacobian of the mean, and the two copies of \(\mu\) cancel (note <a class="tl" href="#sec-I-3">I.3</a>). Adding the reward term and the KL term gives the identity that the rest of the note is built on:</p>
+    <div class="eq boxed split two"><span class="eq-part">\(\displaystyle \nabla_\theta J_\beta(\theta_t)=\Sigma_t\,z_t,\)</span><span class="eq-part">\(\displaystyle z_t:=\theta^\star-\beta\,(\theta_t-\theta_{\mathrm{ref}})=\beta\,(\theta_{\mathrm{opt}}-\theta_t),\)</span></div>
+    <p>where \(\theta_{\mathrm{opt}}=\theta_{\mathrm{ref}}+\theta^\star/\beta\) is the parameter of the closed-form optimum. The second factor is exact and simple: \(z_t\) points from the current parameters straight at the optimum. The first factor is the covariance of the current policy, and everything that goes wrong with plain policy gradient in this setting comes from it.</p>
+    <div class="folds">
+      <p class="folds-label">Notes for this section</p>
+      <details class="fold" id="sec-A1"><summary><span class="t"><span class="k">A1</span><span class="tt">Optimizing over distributions: log-derivative trick, policy gradient, score function</span></span><span class="hint">background</span></summary>
+<div class="inner">
+<p><strong>The problem.</strong> Instead of optimizing a point <span class="nw">\(x\),</span> optimize the parameters \(\theta\) of a distribution: \(J(\theta)=\mathbb{E}_{x\sim p_\theta}[f(x)]=\int p_\theta(x)f(x)\,dx\). The integral has no closed form, but expectations can be estimated by Monte Carlo, so the goal is to turn “derivative of an expectation” into “expectation of a derivative”.</p>
+<ul>
+<li><strong>Log-derivative trick:</strong> \(\nabla_\theta p_\theta(x)=p_\theta(x)\,\dfrac{\nabla_\theta p_\theta(x)}{p_\theta(x)}=p_\theta(x)\,\nabla_\theta\log p_\theta(x)\) <span class="arr" title="derivation step">&rarr;</span>
+<div class="eq">$$\nabla_\theta J=\int\nabla_\theta p_\theta(x)f(x)\,dx=\int p_\theta(x)\big[f(x)\nabla_\theta\log p_\theta(x)\big]dx=\mathbb{E}_{x\sim p_\theta}\big[f(x)\,\nabla_\theta\log p_\theta(x)\big].$$</div>
+<p><span class="arr why" title="reason or intuition">&larr;</span> the gradient of \(p_\theta\) is the gradient of the <em>log</em>-likelihood, weighted by the distribution itself; that weight is what lets us sample.</p></li>
+<li><strong>Policy gradient is the instantiation</strong> <span class="nw">\(p_\theta\to\pi_\theta(\tau)\),</span> <span class="nw">\(f\to R(\tau)\).</span> Since \(\pi_\theta(\tau)=P(s_0)\prod_t\pi_\theta(a_t|s_t)P(s_{t+1}|s_t,a_t)\), the initial-state and transition terms do not depend on \(\theta\) and drop from the log-gradient:
+<div class="eq">$$\nabla_\theta\mathbb{E}_{\tau\sim\pi_\theta}[R(\tau)]=\mathbb{E}_{\tau\sim\pi_\theta}\Big[R(\tau)\sum_{t}\nabla_\theta\log\pi_\theta(a_t|s_t)\Big].$$</div></li>
+</ul>
+<div class="table-wrap"><div class="table-scroll"><table class="data compact">
+<thead><tr>
+<th>objective</th>
+<th>gradient</th>
+</tr></thead><tbody>
+<tr><th>\(f(x)\) (point)</th><td>\(\nabla_xf(x)\)</td></tr>
+<tr><th>\(\mathbb{E}_{x\sim p_\theta}[f(x)]\)</th><td>\(\mathbb{E}_{x\sim p_\theta}[f(x)\nabla_\theta\log p_\theta(x)]\)</td></tr>
+<tr><th>\(\mathbb{E}_{\tau\sim\pi_\theta}[R(\tau)]\)</th><td>\(\mathbb{E}_{\tau\sim\pi_\theta}\big[R(\tau)\sum_t\nabla_\theta\log\pi_\theta(a_t\vert s_t)\big]\)</td></tr>
+</tbody></table></div></div>
+<p><strong>Score function</strong> <span class="nw">\(s_\theta(x):=\nabla_\theta\log p_\theta(x)\).</span></p>
+<ul>
+<li>It is the direction in \(\theta\)-space that increases the probability of the <em>observed</em> <span class="nw">\(x\);</span> the objective only supplies the scalar weight <span class="nw">(\(f(x)\)</span> or <span class="nw">\(R(\tau)\))</span> with which these per-sample directions are accumulated.</li>
+<li>It is a zero-mean random variable (randomness from <span class="nw">\(x\sim p_\theta\)):</span> \(\mathbb{E}_{p_\theta}[s_\theta]=\int\nabla_\theta p_\theta=\nabla_\theta\int p_\theta=\nabla_\theta1=0\).</li>
+<li>For a single sample of an MLE / cross-entropy objective \(-\log p_\theta(x)\) the gradient <em>is</em> (minus) the score: gradients are accumulated scores.</li>
+</ul>
+</div></details>
+      <details class="fold" id="sec-A2"><summary><span class="t"><span class="k">A2</span><span class="tt">KL divergence, second-order expansion, Fisher information</span></span><span class="hint">background</span></summary>
+<div class="inner">
+<p><strong>Expand \(D_{\rm KL}(p_\theta\|p_{\theta+\Delta\theta})=\mathbb{E}_{p_\theta}[\log p_\theta-\log p_{\theta+\Delta\theta}]\) to second order in <span class="nw">\(\Delta\theta\):</span></strong></p>
+<ul>
+<li>\(\log p_{\theta+\Delta\theta}(x)\approx\log p_\theta(x)+\Delta\theta^\top s_\theta(x)+\tfrac12\Delta\theta^\top\nabla^2_\theta\log p_\theta(x)\,\Delta\theta\).</li>
+<li>Take <span class="nw">\(\mathbb{E}_{p_\theta}\):</span> the first-order term vanishes (zero-mean score) <span class="arr" title="derivation step">&rarr;</span> \(D_{\rm KL}\approx-\tfrac12\Delta\theta^\top\mathbb{E}_{p_\theta}[\nabla^2_\theta\log p_\theta]\Delta\theta=:\tfrac12\Delta\theta^\top F(\theta)\Delta\theta\).</li>
+</ul>
+<p><strong>Fisher information, two equivalent definitions.</strong></p>
+<ul>
+<li>\(F(\theta)=-\mathbb{E}_{p_\theta}[\nabla^2_\theta\log p_\theta(x)]\) (expected negative Hessian of the log-likelihood; the log-likelihood is a “bowl opening downward” around its maximizer, so its Hessian is negative semidefinite and the sign makes <span class="nw">\(F\succeq0\)).</span></li>
+<li>\(F(\theta)=\mathbb{E}_{p_\theta}[s_\theta s_\theta^\top]=\mathrm{Cov}(s_\theta)\) (second moment = covariance because the mean is zero).</li>
+<li><strong>Why they agree (information identity):</strong> \(\nabla^2\log p=\dfrac{\nabla^2p}{p}-ss^\top\) and \(\mathbb{E}\big[\tfrac{\nabla^2p}{p}\big]=\int\nabla^2p=\nabla^2\int p=0\), so <span class="nw">\(\mathbb{E}[\nabla^2\log p]=-\mathbb{E}[ss^\top]\).</span></li>
+</ul>
+<div class="callout plain"><p><strong>C1.</strong> Fisher = covariance / second moment of the score = expected negative Hessian of the log-likelihood = Hessian of the KL at zero displacement. <strong>To compute a Fisher, compute the score first.</strong></p></div>
+<ul>
+<li><strong>Gradient second moment = Fisher.</strong> For a minibatch of \(B\) i.i.d. samples the averaged gradient \(g_s\) is a Monte Carlo estimate of the true gradient, and \(\mathbb{E}[g_sg_s^\top]\) is proportional (factor <span class="nw">\(1/B\))</span> to <span class="nw">\(\mathbb{E}[ss^\top]=F\).</span> This is what lets Adagrad-type statistics stand in for the Fisher [<a class="tl" href="#sec-B2">B2</a>].</li>
+<li><strong>Geometric reading of eigenvalues.</strong> \(\tfrac12\Delta\theta^\top F\Delta\theta\) is a quadratic form; its level sets are ellipsoids whose axes are the eigenvectors of <span class="nw">\(F\).</span> An eigenvalue \(\lambda_v\) is the conversion rate “parameter change <span class="arr" title="derivation step">&rarr;</span> distribution change” along <span class="nw">\(v\):</span> to reach a fixed KL budget \(c\) along a direction with small \(\lambda_v\) one must move <span class="nw">\(\|\Delta\theta\|\approx\sqrt{2c/\lambda_v}\),</span> i.e. far; along a large-\(\lambda_v\) direction, a tiny move already changes the distribution a lot. (Saturated regions of a softmax are exactly where the same \(\|\Delta\theta\|_2\) produces far less KL change than in unsaturated regions.)</li>
+</ul>
+</div></details>
+      <details class="fold" id="sec-I-2"><summary><span class="t"><span class="k">I.2</span><span class="tt">Vector bandit: policy, score function, Fisher</span></span><span class="hint">my notes</span></summary>
+<div class="inner">
+<p><strong>Policy is an exponential family.</strong> \(\pi_\theta(y)=\dfrac{\exp(\phi(y)^\top\theta)}{\sum_{y'}\exp(\phi(y')^\top\theta)}=\dfrac{\exp(\phi(y)^\top\theta)}{Z(\theta)}\) <span class="arr why" title="reason or intuition">&larr;</span> numerator: a linear combination of features (can be negative) made positive by <span class="nw">\(\exp\);</span> denominator: partition function that normalizes. (Numerically the softmax takes the stacked vector \(\ell\in\mathbb{R}^K\) and picks component <span class="nw">\(y\).)</span></p>
+<p><strong>Score function</strong> (always computed first, because the Fisher is built from it, [<a class="tl" href="#sec-A2">A2</a>]):</p>
+<ul>
+<li>\(\log\pi_\theta(y)=\phi(y)^\top\theta-\log\sum_{y'}\exp(\phi(y')^\top\theta)\)</li>
+<li><span class="arr" title="derivation step">&rarr;</span> derivative of log-sum-exp is a softmax-weighted average:
+<div class="eq">$$\nabla_\theta\log\pi_\theta(y)=\phi(y)-\sum_{y'}\frac{\exp(\phi(y')^\top\theta)}{Z(\theta)}\,\phi(y')=\phi(y)-\mathbb{E}_{y'\sim\pi_\theta}[\phi(y')]=\phi(y)-\mu(\theta)=:\bar\phi_\theta(y)$$</div>
+<p>with the <strong>mean feature</strong> <span class="nw">\(\mu(\theta):=\mathbb{E}_{\pi_\theta}[\phi]\).</span></p></li>
+<li><span class="arr why" title="reason or intuition">&larr;</span> intuition: score = “feature of the action actually sampled” minus “average feature under the current policy” = the <em>centered</em> feature of the sampled action. It measures how far this arm’s feature deviates from what the policy expects; \(\mathbb{E}_{\pi_\theta}[\bar\phi_\theta]=0\) by construction, matching the general zero-mean property of scores [<a class="tl" href="#sec-A1">A1</a>].</li>
+<li><strong>At \(U=I\)</strong> <span class="nw">(\(\phi(y)=e_y\)):</span> <span class="nw">\(\mu(\theta)=\sum_i\pi_\theta(i)e_i=\pi_\theta\),</span> i.e. the mean feature <em>is</em> the policy vector, and <span class="nw">\(\bar\phi_\theta(y)=e_y-\pi_\theta\).</span> If arm \(0\) was sampled:
+<div class="eq">$$\bar\phi_\theta(0)=(1-\pi(0),\;-\pi(1),\;-\pi(2),\dots)^\top$$</div>
+<ul>
+<li>sampled arm: positive push \(1-\pi(0)\) (the rarer it was, the harder it is pushed up);</li>
+<li>every other arm: negative push <span class="nw">\(-\pi(k)\),</span> proportional to its current mass (suppressed in proportion to how much it currently takes).</li>
+</ul></li>
+</ul>
+<p><strong>Fisher = policy-induced covariance.</strong> Plug the score into \(F(\theta)=\mathbb{E}[s s^\top]\) [<a class="tl" href="#sec-A2">A2</a>]:</p>
+<div class="eq">$$F(\theta)=\mathbb{E}_{y\sim\pi_\theta}\big[\bar\phi_\theta(y)\bar\phi_\theta(y)^\top\big]=\mathrm{Cov}_{\pi_\theta}[\phi]=:\Sigma_\theta$$</div>
+<p><span class="arr why" title="reason or intuition">&larr;</span> “policy-induced”: the covariance of the (centered) action features <em>under the current policy</em>; it measures how much the features of arms that the policy actually plays differ from each other.</p>
+<ul>
+<li><strong>At <span class="nw">\(U=I\):</span></strong> \(\Sigma_\theta=\mathrm{diag}(\pi_\theta)-\pi_\theta\pi_\theta^\top\), i.e. \((\Sigma_\theta)_{ii}=\pi_i(1-\pi_i)\) (Bernoulli variance of “arm \(i\) is chosen”), <span class="nw">\((\Sigma_\theta)_{ij}=-\pi_i\pi_j\).</span> When most arms are rare the off-diagonals are products of two small numbers <span class="arr" title="derivation step">&rarr;</span> \(\Sigma_\theta\) is <em>numerically almost diagonal</em>, with diagonal \(\approx\pi_i\) for small \(\pi_i\) (“variance is bounded by mass”, the key fact behind every worked example in Part II).</li>
+<li><strong>At <span class="nw">\(U\neq I\):</span></strong> <span class="nw">\(\bar\phi_\theta(y)=U^\top(e_y-\pi_\theta)\),</span> so by linearity of covariance <span class="nw">\(\Sigma_\theta^{(U)}=U^\top\Sigma_\theta^{(I)}U\):</span> same eigenvalues (the geometry is unchanged), but dense in the parameter basis. This single identity is the reason every “gradient-basis” method is rotation-sensitive (<a class="tl" href="#sec-I-7">I.7</a>).</li>
+</ul>
+</div></details>
+      <details class="fold" id="sec-I-3"><summary><span class="t"><span class="k">I.3</span><span class="tt">The KL-PG gradient, step by step</span></span><span class="hint">my notes</span></summary>
+<div class="inner">
+<p><strong>Reward term first</strong> (vanilla PG, <span class="nw">\(\beta=0\)).</span> From the policy-gradient theorem [<a class="tl" href="#sec-A1">A1</a>] with a one-step trajectory:</p>
+<div class="eq">$$\nabla_\theta\,\mathbb{E}_{y\sim\pi_\theta}[r(y)]=\mathbb{E}_{y\sim\pi_\theta}\big[r(y)\,\nabla_\theta\log\pi_\theta(y)\big]=\mathbb{E}\big[r(y)\,\bar\phi_\theta(y)\big].$$</div>
+<p><strong>Linear-reward (realizability) assumption.</strong> Assume the reward is linear in the <em>same</em> features the policy uses: \(r(y)=\phi(y)^\top\theta^\star\) for some \(\theta^\star\) (at \(U=I\) simply <span class="nw">\(\theta^\star_y=r(y)\);</span> in general \(\theta^\star=U^\top r\) so that <span class="nw">\(\phi(y)^\top\theta^\star=e_y^\top UU^\top r=r_y\)).</span></p>
+<ul>
+<li><span class="arr why" title="reason or intuition">&larr;</span> why this assumption matters: plug into the closed-form optimum,
+<div class="eq">$$\pi^\star_\beta(y)\propto\exp(\phi(y)^\top\theta_{\rm ref})\exp(\phi(y)^\top\theta^\star/\beta)=\exp\big(\phi(y)^\top(\theta_{\rm ref}+\theta^\star/\beta)\big),$$</div>
+<p>so the optimum is <em>inside</em> the softmax family, at <span class="nw">\(\theta_{\rm opt}:=\theta_{\rm ref}+\theta^\star/\beta\).</span> Without realizability no \(\theta\) reaches \(\pi^\star_\beta\) and “regret to machine precision” would be impossible for any optimizer.</p></li>
+<li><span class="arr" title="derivation step">&rarr;</span> reward-term gradient: \(\mathbb{E}[\bar\phi_\theta(y)\,\phi(y)^\top\theta^\star]=\mathbb{E}[\bar\phi_\theta(\bar\phi_\theta+\mu)^\top]\theta^\star=\Sigma_\theta\theta^\star\) (the cross term vanishes because <span class="nw">\(\mathbb{E}[\bar\phi_\theta]\mu^\top=0\)).</span></li>
+</ul>
+<p><strong>KL term</strong> <span class="nw">\(\nabla_\theta D_{\rm KL}(\pi_\theta\|\pi_{\rm ref})\),</span> with \(\pi_{\rm ref}=\pi_{\theta_{\rm ref}}\) in the same family:</p>
+<ul>
+<li><strong>Step 1: write the KL as an explicit function of <span class="nw">\(\theta\).</span></strong> Using <span class="nw">\(\log\pi_\theta(y)=\phi(y)^\top\theta-\log Z(\theta)\),</span>
+<div class="eq">$$D_{\rm KL}=\mathbb{E}_{\pi_\theta}\big[\phi(y)^\top(\theta-\theta_{\rm ref})\big]-\log Z(\theta)+\log Z(\theta_{\rm ref})=\mu(\theta)^\top(\theta-\theta_{\rm ref})-\log Z(\theta)+\text{const}.$$</div></li>
+<li><strong>Step 2: gradient of <span class="nw">\(\log Z\).</span></strong> \(\nabla_\theta\log Z=\dfrac{\sum_{y'}\phi(y')\exp(\phi(y')^\top\theta)}{Z(\theta)}=\mathbb{E}_{\pi_\theta}[\phi]=\mu(\theta)\) <span class="arr why" title="reason or intuition">&larr;</span> the exponential-family identity “gradient of the log-partition function = expected sufficient statistic”.</li>
+<li><strong>Step 3: gradient of \(\mu(\theta)^\top(\theta-\theta_{\rm ref})\) by the product rule.</strong> Both factors depend on <span class="nw">\(\theta\);</span> \((uv)'=u'v+uv'\) extends to vectors because the inner product is bilinear:
+<div class="eq">$$\nabla_\theta\big[\mu(\theta)^\top(\theta-\theta_{\rm ref})\big]=\underbrace{J_\mu(\theta)^\top(\theta-\theta_{\rm ref})}_{\text{differentiate }\mu,\ \text{hold }(\theta-\theta_{\rm ref})}+\underbrace{\mu(\theta)}_{\text{hold }\mu,\ \text{differentiate }(\theta-\theta_{\rm ref})},\qquad J_\mu:=\frac{\partial\mu}{\partial\theta}.$$</div>
+<p><span class="arr why" title="reason or intuition">&larr;</span> \(\mu:\mathbb{R}^K\to\mathbb{R}^K\) is vector-valued, so its derivative is a Jacobian (output dim × input dim) and the transpose is forced by dimension matching.</p></li>
+<li><strong>Step 4: the Jacobian is the covariance.</strong> Differentiating the softmax itself gives the score again, \(\partial\pi_\theta(y)/\partial\theta_j=\pi_\theta(y)\,\bar\phi_{\theta,j}(y)\), so
+<div class="eq">$$(J_\mu)_{ij}=\frac{\partial}{\partial\theta_j}\sum_y\pi_\theta(y)\phi_i(y)=\sum_y\pi_\theta(y)\,\phi_i(y)\,(\phi_j(y)-\mu_j)=\mathbb{E}[\phi_i\phi_j]-\mu_i\mu_j=\mathrm{Cov}_{\pi_\theta}(\phi_i,\phi_j).$$</div>
+<p>Hence \(J_\mu(\theta)=\Sigma_\theta\) (symmetric, so the transpose is immaterial) <span class="arr why" title="reason or intuition">&larr;</span> “how fast the mean feature moves when \(\theta\) moves” is exactly “how spread out the features are under <span class="nw">\(\pi_\theta\)”:</span> larger variance, larger sensitivity (a general exponential-family fact: Hessian of \(\log Z\) = covariance of the sufficient statistic).</p></li>
+<li><strong>Assemble:</strong>
+<div class="eq">$$\nabla_\theta D_{\rm KL}=\Sigma_\theta(\theta-\theta_{\rm ref})+\mu(\theta)-\mu(\theta)=\Sigma_\theta(\theta-\theta_{\rm ref}).$$</div>
+<p><span class="arr why" title="reason or intuition">&larr;</span> the two <span class="nw">\(\mu\)’</span>s cancel; what remains is “sensitivity of the mean × displacement from the reference”.</p>
+<ul>
+<li>Sanity checks: the gradient vanishes at \(\theta=\theta_{\rm ref}\) (KL is minimized there) ✓; the Hessian at \(\theta_{\rm ref}\) is \(\nabla_\theta[\Sigma_\theta(\theta-\theta_{\rm ref})]\big|_{\theta_{\rm ref}}=\Sigma_{\theta_{\rm ref}}=F(\theta_{\rm ref})\), consistent with “the Fisher is the Hessian of the KL at zero displacement” [<a class="tl" href="#sec-A2">A2</a>] ✓.</li>
+</ul></li>
+</ul>
+<p><strong>Merge:</strong></p>
+<div class="eq">$$\boxed{\nabla_\theta J_\beta(\theta_t)=\Sigma_t\theta^\star-\beta\Sigma_t(\theta_t-\theta_{\rm ref})=\Sigma_t\underbrace{\big[\theta^\star-\beta(\theta_t-\theta_{\rm ref})\big]}_{=:z_t}}$$</div>
+<ul>
+<li><strong>\(z_t\) is exactly the displacement to the optimum</strong> (no approximation):
+<p>with <span class="nw">\(\theta_{\rm opt}=\theta_{\rm ref}+\theta^\star/\beta\),</span></p>
+<div class="eq">$$z_t=\beta\big[(\theta_{\rm ref}+\theta^\star/\beta)-\theta_t\big]=\beta(\theta_{\rm opt}-\theta_t).$$</div>
+<p>So the gradient is “where we want to go” <span class="nw">(\(z_t\))</span> <em>multiplied by a policy-dependent covariance</em> <span class="nw">(\(\Sigma_t\)).</span> If \(\Sigma_t\) were absent, one step with \(\eta=1/\beta\) would land on <span class="nw">\(\theta_{\rm opt}\).</span></p></li>
+<li><strong>Two failure modes of KL-PG, read off the identity:</strong>
+<ul>
+<li><strong>Rotation.</strong> \(\Sigma_t z_t\) is \(z_t\) rotated (and rescaled) by <span class="nw">\(\Sigma_t\);</span> it does not point at the optimum. Any method that moves along the gradient, or along any coordinatewise monotone transform of it, inherits this rotation.</li>
+<li><strong>Collapse.</strong> If \(\pi_t\) concentrates on a wrong arm, \(\Sigma_t=\mathrm{Cov}_{\pi_t}[\phi]\to0\) (a near-deterministic distribution has no variance) and the gradient vanishes however far \(\theta_t\) is from <span class="nw">\(\theta_{\rm opt}\).</span></li>
+<li><span class="arr why" title="reason or intuition">&larr;</span> the scalar version of the same disease: at <span class="nw">\(U=I\),</span> coordinate \(a\) of the gradient is \(\pi_t(a)\,[r(a)-\pi_t^\top r]\) (the diagonal of \(\Sigma_t\) multiplies each coordinate by <span class="nw">\(\pi_t(a)\)),</span> so an arm that currently has little mass gets little gradient regardless of how good it is. This is the softmax “gravity well” [<a class="tl" href="#sec-B6">B6</a>]; the trap of Part II is its matrix form.</li>
+</ul></li>
+</ul>
+</div></details>
+    </div>
+
+    <h2 id="filter"><span class="no">03</span>What the covariance does to the step</h2>
+    <p>The identity says that the gradient is the step I want, multiplied by a matrix that depends on where the policy currently puts its mass. Two consequences can be read off directly.</p>
+    <ul>
+      <li><strong>The step is turned.</strong> \(\Sigma_t z_t\) no longer points at the optimum. Any method that moves along the gradient, or along a coordinatewise monotone transform of it, inherits the rotation.</li>
+      <li><strong>The step can vanish.</strong> A nearly deterministic distribution has almost no variance. If the policy concentrates on one arm, \(\Sigma_t\to0\) and the gradient disappears, however far \(\theta_t\) still is from <span class="nw">\(\theta_{\mathrm{opt}}\).</span></li>
+    </ul>
+
+    <figure class="fig-block wide" id="fig-cov">
+      <div class="fig-title">Figure 2 &middot; The covariance turns the step, then shrinks it</div>
+      <div class="fig-sub">Drag the policy inside the triangle, or pick one below. The step toward the optimum goes in (blue) and the gradient comes out (orange).</div>
+      <div class="schema geo" id="geo-cov">
+        <div class="geo-two">
+          <div class="geo-panel"><div class="geo-head"><b>The policy</b><span>every point is a policy over three arms</span></div>
+            <svg class="g-a" viewBox="0 0 420 366" role="group" aria-label="The triangle of all policies over three arms, shaded by the share of the step that survives. The current policy can be dragged."></svg></div>
+          <div class="geo-panel"><div class="geo-head"><b>The step</b><span>in the plane of logits</span></div>
+            <svg class="g-b" viewBox="0 0 420 366" role="img" aria-label="A circle of steps of equal length, the ellipse the covariance maps it to, the step toward the optimum, and the gradient"></svg></div>
+        </div>
+        <div class="schema-ctl">
+          <div class="seg" role="group" aria-label="Policy shown">
+            <button type="button" data-v="even" aria-pressed="true">Even</button><button type="button" data-v="ref" aria-pressed="false">Reference</button><button type="button" data-v="pulled" aria-pressed="false">Pulled to the decoy</button><button type="button" data-v="decoy" aria-pressed="false">On the decoy</button>
+          </div>
+          <span class="geo-say" aria-live="polite"></span>
+        </div>
+      </div>
+      <figcaption>Left: the darker the shade, the more of the step&rsquo;s length survives the multiplication by <span class="nw">\(\Sigma\).</span> Right: the dashed circle holds all steps of one length, and the ellipse is where \(\Sigma\) sends them, drawn at twice the scale. Rewards 1, 0.9, 0, <span class="nw">\(\beta=0.01\),</span> and a reference with mass 0.05, 0.50, 0.45.</figcaption>
+    </figure>
+
+    <p>At \(U=I\) both effects show up in a single coordinate. The gradient for arm \(a\) is</p>
+    <div class="eq">$$\big[\nabla_\theta J_\beta(\theta_t)\big]_a=\pi_t(a)\,\big[z_t(a)-\pi_t^\top z_t\big],$$</div>
+    <p>the arm&rsquo;s current mass times its coordinate of <span class="nw">\(z_t\),</span> measured against the policy&rsquo;s average. An arm with little mass receives little gradient, however good it is.</p>
+    <p>That is enough to build a trap. Give two arms almost the same reward, and let the reference put more mass on the slightly worse one, the decoy. At the start \(z_0=\theta^\star\) ranks the two arms correctly, but the gradient multiplies each coordinate by roughly the arm&rsquo;s mass, so the decoy is pushed harder. Its mass grows, which raises its share of the next gradient and lowers the best arm&rsquo;s share. The feedback continues until the policy sits almost entirely on the decoy and the gradient is almost zero. Figure 3 replays one such run.</p>
+
+    <figure class="fig-block wide" id="fig-mech">
+      <div class="fig-title">Figure 3 &middot; The best arm asks for the largest step and receives almost none of it</div>
+      <div class="fig-sub">One run from the figure at the top of the page: the reference gives the best arm 1/40 of its mass and the decoy 1/2. Press Play, or drag through the updates.</div>
+      <div class="schema mech" id="mech">
+        <div class="schema-x">
+        <svg viewBox="0 0 900 392" role="img" aria-label="For each arm: its mass under the policy, the step the optimum asks for, and the step the gradient delivers, at a chosen update of one run">
+          <g class="m-head">
+            <text x="180" y="17" class="m-col">Mass on the arm</text>
+            <text x="180" y="34" class="m-colsub">its share of the policy</text>
+            <text x="424" y="17" class="m-col">Step the optimum asks for</text>
+            <text x="424" y="34" class="m-colsub">coordinate of z, relative to the average</text>
+            <text x="678" y="17" class="m-col">Step the gradient delivers</text>
+            <text x="678" y="34" class="m-colsub">mass &times; step asked for</text>
+          </g>
+          <g class="m-rows">
+            <g data-row="0" transform="translate(0 50)">
+              <text x="16" y="24" class="m-name">Best arm</text><text x="16" y="42" class="m-sub">reward 1</text>
+              <rect x="180" y="20" width="200" height="16" rx="4" class="m-track"/><rect x="180" y="20" width="5.0" height="16" rx="3" class="m-mass" data-k="mass" data-scale="200"/>
+              <text x="380" y="13" class="m-val" data-k="massv">0.025</text>
+              <text x="402" y="34" class="m-op">&times;</text>
+              <rect x="424" y="20" width="210" height="16" rx="4" class="m-track"/><rect x="529.0" y="20" width="55.1" height="16" rx="3" class="m-pos" data-k="want" data-zero="529" data-scale="105" data-half="105"/><line x1="529" y1="15" x2="529" y2="41" class="m-zero"/>
+              <text x="634" y="13" class="m-val" data-k="wantv">+0.525</text>
+              <text x="656" y="34" class="m-op">=</text>
+              <rect x="678" y="20" width="206" height="16" rx="4" class="m-track"/><rect x="781.0" y="20" width="5.5" height="16" rx="3" class="m-pos" data-k="got" data-zero="781" data-scale="420" data-half="103"/><line x1="781" y1="15" x2="781" y2="41" class="m-zero"/>
+              <text x="884" y="13" class="m-val strong" data-k="gotv">+0.013</text>
+            </g>
+            <line x1="16" y1="108" x2="884" y2="108" class="m-sep"/>
+            <g data-row="1" transform="translate(0 114)">
+              <text x="16" y="24" class="m-name">Decoy</text><text x="16" y="42" class="m-sub">reward 0.9</text>
+              <rect x="180" y="20" width="200" height="16" rx="4" class="m-track"/><rect x="180" y="20" width="100.0" height="16" rx="3" class="m-mass" data-k="mass" data-scale="200"/>
+              <text x="380" y="13" class="m-val" data-k="massv">0.500</text>
+              <text x="402" y="34" class="m-op">&times;</text>
+              <rect x="424" y="20" width="210" height="16" rx="4" class="m-track"/><rect x="529.0" y="20" width="44.6" height="16" rx="3" class="m-pos" data-k="want" data-zero="529" data-scale="105" data-half="105"/><line x1="529" y1="15" x2="529" y2="41" class="m-zero"/>
+              <text x="634" y="13" class="m-val" data-k="wantv">+0.425</text>
+              <text x="656" y="34" class="m-op">=</text>
+              <rect x="678" y="20" width="206" height="16" rx="4" class="m-track"/><rect x="781.0" y="20" width="89.2" height="16" rx="3" class="m-pos" data-k="got" data-zero="781" data-scale="420" data-half="103"/><line x1="781" y1="15" x2="781" y2="41" class="m-zero"/>
+              <text x="884" y="13" class="m-val strong" data-k="gotv">+0.212</text>
+            </g>
+            <line x1="16" y1="172" x2="884" y2="172" class="m-sep"/>
+            <g data-row="2" transform="translate(0 178)">
+              <text x="16" y="24" class="m-name">Each other arm</text><text x="16" y="42" class="m-sub">reward 0</text>
+              <rect x="180" y="20" width="200" height="16" rx="4" class="m-track"/><rect x="180" y="20" width="47.5" height="16" rx="3" class="m-mass" data-k="mass" data-scale="200"/>
+              <text x="380" y="13" class="m-val" data-k="massv">0.237</text>
+              <text x="402" y="34" class="m-op">&times;</text>
+              <rect x="424" y="20" width="210" height="16" rx="4" class="m-track"/><rect x="479.1" y="20" width="49.9" height="16" rx="3" class="m-neg" data-k="want" data-zero="529" data-scale="105" data-half="105"/><line x1="529" y1="15" x2="529" y2="41" class="m-zero"/>
+              <text x="634" y="13" class="m-val" data-k="wantv">&minus;0.475</text>
+              <text x="656" y="34" class="m-op">=</text>
+              <rect x="678" y="20" width="206" height="16" rx="4" class="m-track"/><rect x="733.6" y="20" width="47.4" height="16" rx="3" class="m-neg" data-k="got" data-zero="781" data-scale="420" data-half="103"/><line x1="781" y1="15" x2="781" y2="41" class="m-zero"/>
+              <text x="884" y="13" class="m-val strong" data-k="gotv">&minus;0.113</text>
+            </g>
+          </g>
+          <g class="m-time" transform="translate(0 252)" data-x0="60" data-x1="880" data-y0="24" data-y1="108">
+            <text x="16" y="14" class="m-colsub">Regret of this run, against updates (both on log scales)</text>
+            <rect x="60" y="24" width="820" height="84" rx="8" class="m-plot"/>
+            <g class="m-grid"></g>
+            <path class="m-curve" d=""/>
+            <line class="m-playhead" x1="60" y1="24" x2="60" y2="108"/>
+            <circle class="m-dot" cx="60" cy="30" r="5"/>
+            <g class="m-ticks"></g>
+          </g>
+        </svg>
+        </div>
+        <svg class="m-narrow" viewBox="0 0 360 456" role="img" aria-label="For each arm: its mass under the policy, the step the optimum asks for, and the step the gradient delivers, at a chosen update of one run">
+          <g data-row="0" transform="translate(0 0)">
+            <text x="0" y="14" class="m-name">Best arm</text><text x="360" y="14" class="m-sub m-end">reward 1</text>
+            <text x="0" y="40" class="m-lab">mass on the arm</text>
+            <rect x="122" y="29" width="148" height="14" rx="4" class="m-track"/><rect x="122" y="29" width="3.7" height="14" rx="3" class="m-mass" data-k="mass" data-scale="148"/>
+            <text x="360" y="40" class="m-val" data-k="massv">0.025</text>
+            <text x="0" y="64" class="m-lab">&times; step asked for</text>
+            <rect x="122" y="53" width="148" height="14" rx="4" class="m-track"/><rect x="196.0" y="53" width="38.9" height="14" rx="3" class="m-pos" data-k="want" data-zero="196" data-scale="74" data-half="74"/><line x1="196" y1="49" x2="196" y2="71" class="m-zero"/>
+            <text x="360" y="64" class="m-val" data-k="wantv">+0.525</text>
+            <text x="0" y="88" class="m-lab">= step delivered</text>
+            <rect x="122" y="77" width="148" height="14" rx="4" class="m-track"/><rect x="196.0" y="77" width="3.9" height="14" rx="3" class="m-pos" data-k="got" data-zero="196" data-scale="296" data-half="73"/><line x1="196" y1="73" x2="196" y2="95" class="m-zero"/>
+            <text x="360" y="88" class="m-val strong" data-k="gotv">+0.013</text>
+          </g>
+          <line x1="0" y1="104" x2="360" y2="104" class="m-sep"/>
+          <g data-row="1" transform="translate(0 114)">
+            <text x="0" y="14" class="m-name">Decoy</text><text x="360" y="14" class="m-sub m-end">reward 0.9</text>
+            <text x="0" y="40" class="m-lab">mass on the arm</text>
+            <rect x="122" y="29" width="148" height="14" rx="4" class="m-track"/><rect x="122" y="29" width="74.0" height="14" rx="3" class="m-mass" data-k="mass" data-scale="148"/>
+            <text x="360" y="40" class="m-val" data-k="massv">0.500</text>
+            <text x="0" y="64" class="m-lab">&times; step asked for</text>
+            <rect x="122" y="53" width="148" height="14" rx="4" class="m-track"/><rect x="196.0" y="53" width="31.4" height="14" rx="3" class="m-pos" data-k="want" data-zero="196" data-scale="74" data-half="74"/><line x1="196" y1="49" x2="196" y2="71" class="m-zero"/>
+            <text x="360" y="64" class="m-val" data-k="wantv">+0.425</text>
+            <text x="0" y="88" class="m-lab">= step delivered</text>
+            <rect x="122" y="77" width="148" height="14" rx="4" class="m-track"/><rect x="196.0" y="77" width="62.9" height="14" rx="3" class="m-pos" data-k="got" data-zero="196" data-scale="296" data-half="73"/><line x1="196" y1="73" x2="196" y2="95" class="m-zero"/>
+            <text x="360" y="88" class="m-val strong" data-k="gotv">+0.212</text>
+          </g>
+          <line x1="0" y1="218" x2="360" y2="218" class="m-sep"/>
+          <g data-row="2" transform="translate(0 228)">
+            <text x="0" y="14" class="m-name">Each other arm</text><text x="360" y="14" class="m-sub m-end">reward 0</text>
+            <text x="0" y="40" class="m-lab">mass on the arm</text>
+            <rect x="122" y="29" width="148" height="14" rx="4" class="m-track"/><rect x="122" y="29" width="35.1" height="14" rx="3" class="m-mass" data-k="mass" data-scale="148"/>
+            <text x="360" y="40" class="m-val" data-k="massv">0.237</text>
+            <text x="0" y="64" class="m-lab">&times; step asked for</text>
+            <rect x="122" y="53" width="148" height="14" rx="4" class="m-track"/><rect x="160.8" y="53" width="35.1" height="14" rx="3" class="m-neg" data-k="want" data-zero="196" data-scale="74" data-half="74"/><line x1="196" y1="49" x2="196" y2="71" class="m-zero"/>
+            <text x="360" y="64" class="m-val" data-k="wantv">&minus;0.475</text>
+            <text x="0" y="88" class="m-lab">= step delivered</text>
+            <rect x="122" y="77" width="148" height="14" rx="4" class="m-track"/><rect x="162.6" y="77" width="33.4" height="14" rx="3" class="m-neg" data-k="got" data-zero="196" data-scale="296" data-half="73"/><line x1="196" y1="73" x2="196" y2="95" class="m-zero"/>
+            <text x="360" y="88" class="m-val strong" data-k="gotv">&minus;0.113</text>
+          </g>
+          <g class="m-time" transform="translate(0 342)" data-x0="34" data-x1="352" data-y0="24" data-y1="94">
+            <text x="0" y="14" class="m-colsub">Regret of this run, against updates (both on log scales)</text>
+            <rect x="34" y="24" width="318" height="70" rx="8" class="m-plot"/>
+            <g class="m-grid"></g>
+            <path class="m-curve" d=""/>
+            <line class="m-playhead" x1="34" y1="24" x2="34" y2="94"/>
+            <circle class="m-dot" cx="34" cy="30" r="5"/>
+            <g class="m-ticks"></g>
+          </g>
+        </svg>
+        <div class="schema-ctl">
+          <button class="replay" id="mech-play" type="button">Play</button>
+          <input type="range" id="mech-t" min="0" max="100" value="0" step="1" aria-label="Update shown in the figure">
+          <output id="mech-out" for="mech-t">before the first update</output>
+        </div>
+      </div>
+      <figcaption>For each arm, the mass times the step the optimum asks for is the step the gradient delivers. The bars for the delivered step are drawn on a scale four times finer. Same bandit and step size as the figure at the top of the page.</figcaption>
+    </figure>
+
+    <p>Before the first update the best arm asks for the larger step and receives the smaller one, by a factor of sixteen. After a hundred updates the policy plays the decoy 99% of the time. The best arm&rsquo;s mass keeps falling until about update 9,000, and all this time the regret sits at the value of a policy that always plays the decoy, which has a closed form (note <a class="tl" href="#sec-II-2">II.2</a>). The escape, when it comes, takes a few hundred updates around update 30,000.</p>
+    <p>Ordinary ill-conditioning looks different: gradient descent zig-zags, slowly but steadily. Here the mass that carries the signal for the best arm is itself driven toward zero. A softmax never assigns exactly zero mass, so the policy does escape in the end, and the wait is set by how little mass the best arm has left at the bottom of the collapse (note <a class="tl" href="#sec-B6">B6</a>, following Mei et al. <a class="cite" href="#ref-4">[4]</a>). Table 1 shows it for the four references of the figure at the top. Each time the mass on the best arm is halved, from 1/20 to 1/40 to 1/80, the wait grows almost sevenfold. The wait multiplied by the lowest mass the best arm reaches changes far less, which is what a wait proportional to \(1/\pi_t(a^\star)\) looks like.</p>
+
+    <div class="table-wrap" id="tab-stall">
+      <div class="table-title">Table 1 &middot; How long plain policy gradient waits</div>
+      <div class="table-sub">Updates until the regret first falls below <span class="nw">\(10^{-3}\),</span> at step size 1.</div>
+      <div class="table-scroll">
+      <table class="data compact">
+        <thead><tr><th>Reference mass<br>on the best arm</th><th class="num">Lowest mass<br>it reaches</th><th class="num">Updates,<br>plain gradient</th><th class="num">Updates &times;<br>lowest mass</th><th class="num">Updates,<br>natural gradient</th></tr></thead>
+        <tbody>
+          <tr data-p="5"><th>1/5</th><td class="num" data-k="minp">0.20</td><td class="num" data-k="hit">726</td><td class="num" data-k="prod">145</td><td class="num" data-k="npg">63</td></tr>
+          <tr data-p="20"><th>1/20</th><td class="num" data-k="minp">2.5 &times; 10<sup>&minus;3</sup></td><td class="num" data-k="hit">4,551</td><td class="num" data-k="prod">11.5</td><td class="num" data-k="npg">86</td></tr>
+          <tr data-p="40"><th>1/40</th><td class="num" data-k="minp">3.0 &times; 10<sup>&minus;4</sup></td><td class="num" data-k="hit">30,665</td><td class="num" data-k="prod">9.3</td><td class="num" data-k="npg">99</td></tr>
+          <tr data-p="80"><th>1/80</th><td class="num" data-k="minp">4.1 &times; 10<sup>&minus;5</sup></td><td class="num" data-k="hit">206,145</td><td class="num" data-k="prod">8.4</td><td class="num" data-k="npg">113</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <p class="table-note">With a reference mass of 1/5 the best arm never loses mass, so its lowest mass is the starting one and the run has no plateau.</p>
+    </div>
+    <div class="folds">
+      <p class="folds-label">Notes for this section</p>
+      <details class="fold" id="sec-B6"><summary><span class="t"><span class="k">B6</span><span class="tt">The softmax “gravity well”: a scalar view of collapse</span></span><span class="hint">background</span></summary>
+<div class="inner">
+<p>Single-state \(K\)-arm bandit, <span class="nw">\(\pi_\theta=\mathrm{softmax}(\theta)\),</span> reward vector <span class="nw">\(r\),</span> objective <span class="nw">\(\pi_\theta^\top r\).</span> The per-coordinate gradient (from the score of <a class="tl" href="#sec-I-2">I.2</a> with <span class="nw">\(\phi=e_a\))</span> is</p>
+<div class="eq">$$\frac{\partial(\pi_\theta^\top r)}{\partial\theta_a}=\pi_\theta(a)\big[r(a)-\pi_\theta^\top r\big].$$</div>
+<ul>
+<li><strong>The disease:</strong> the factor <span class="nw">\(\pi_\theta(a)\).</span> A sub-optimal arm with high initial mass can receive a larger push than the optimal arm even if its advantage \(r(a)-\pi^\top r\) is smaller; the policy is pulled toward a sub-optimal vertex of the simplex and slows down there, because escaping requires first accumulating mass on the optimal arm, which is exactly what the small factor prevents. Lower bound (Mei et al., NeurIPS 2020): \(\|\nabla\pi_\theta^\top r\|_2\ge\pi_\theta(a^\star)\,(\pi^\star-\pi_\theta)^\top r\), so the escape time scales like <span class="nw">\(1/\pi_{\theta_0}(a^\star)\).</span></li>
+<li><strong>Relation to <span class="nw">\(\Sigma_t\):</span></strong> this is the diagonal (scalar, per-arm) special case of the matrix factor \(\Sigma_t\) in <a class="tl" href="#sec-I-3">I.3</a>: no cross-coordinate rotation, but a per-direction effective learning rate proportional to the current mass. The bound’s coefficient \(\pi_\theta(a^\star)\) is the scalar form of “collapse: <span class="nw">\(\Sigma_t\to0\)”.</span></li>
+<li><strong>Escort transform:</strong> \(\pi_\theta(a)=|\theta_a|^p/\sum_{a'}|\theta_{a'}|^p\) replaces the exponential map by a power map; the gradient factor becomes \(\pi_\theta(a)^{1-1/p}\) (for \(p=1\) it disappears), which decays much more slowly at small mass. This fixes the \(\theta\to\pi\) <em>map</em>, whereas natural gradient / whitening fix the <em>metric</em> with the map held fixed; the two are orthogonal interventions (the paper’s Remark 3 that escort PG is not a mirror-descent instance says exactly this).</li>
+<li><strong>Non-uniform Łojasiewicz coefficient</strong> \(C(x)\) in \(\|\nabla f(x)\|\ge C(x)|f(x)-f^\star|^{1-\xi}\) unifies the two pictures: for softmax \(C=\pi_\theta(a^\star)\) (plateaus whenever the optimal arm is rare), for the escort transform with \(p=2\) it is a constant, removing the dependence on the current policy altogether.</li>
+</ul>
+</div></details>
+    </div>
+
+    <h2 id="npg"><span class="no">04</span>The natural gradient</h2>
+    <p>The natural gradient <a class="cite" href="#ref-5">[5]</a><a class="cite" href="#ref-6">[6]</a> preconditions with the inverse Fisher, and in this family the Fisher is the same matrix \(\Sigma_t\) that distorted the step:</p>
+    <div class="eq split cont"><span class="eq-part">\(\displaystyle \Delta\theta_{\mathrm{NPG}}=\eta\,F(\theta_t)^{-1}\,\nabla_\theta J_\beta\)</span><span class="eq-part">\(\displaystyle {}=\eta\,\Sigma_t^{-1}\Sigma_t\,z_t=\eta\,z_t\)</span><span class="eq-part">\(\displaystyle {}=\eta\beta\,(\theta_{\mathrm{opt}}-\theta_t).\)</span></div>
+    <p>The covariance cancels. With \(\eta=1/\beta\) a single update lands on \(\theta_{\mathrm{opt}}\) from any starting point, for the same reason that Newton&rsquo;s method solves a quadratic in one step. With a smaller step size the distance to \(\theta_{\mathrm{opt}}\) shrinks by the same factor \(1-\eta\beta\) at every update, wherever the policy has put its mass.</p>
+
+    <figure class="fig-block wide" id="fig-flow">
+      <div class="fig-title">Figure 4 &middot; The same starting policies under the two gradients</div>
+      <div class="fig-sub">Every dot is one run of exact gradient ascent on the bandit of Figure 2, with the same step size on both sides. Press Play, or drag through the updates.</div>
+      <div class="schema geo" id="geo-flow">
+        <div class="geo-two">
+          <div class="geo-panel"><div class="geo-head warm"><b>Plain gradient</b><span class="g-an"></span></div>
+            <svg class="g-a" viewBox="0 0 420 366" role="img" aria-label="Paths of plain policy gradient inside the triangle of policies: many runs first move toward the decoy and then crawl along the edge to the best arm"></svg></div>
+          <div class="geo-panel"><div class="geo-head cool"><b>Natural gradient</b><span class="g-bn"></span></div>
+            <svg class="g-b" viewBox="0 0 420 366" role="img" aria-label="Paths of the natural gradient from the same starting policies: all of them reach the best arm at a similar pace"></svg></div>
+        </div>
+        <div class="schema-ctl">
+          <button class="replay" type="button">Play</button>
+          <input type="range" min="0" max="200" value="0" step="1" aria-label="Update shown in the figure">
+          <output>before the first update</output>
+        </div>
+      </div>
+      <figcaption>A run counts as arrived when the best arm holds more than 95% of the mass. The natural gradient brings in all 37 runs within 88 updates. The slowest run of the plain gradient needs 632: it drifts onto the decoy, where there is almost no gradient left to leave with.</figcaption>
+    </figure>
+
+    <p>The inverse Fisher appears because the natural gradient is steepest ascent when the size of a step is measured by how far the distribution moves, in KL divergence, instead of how far the parameters move. To second order that distance is <span class="nw">\(\tfrac12\Delta\theta^\top F\,\Delta\theta\),</span> so in a problem over distributions the Fisher plays the role that the Hessian plays in Newton&rsquo;s method (note <a class="tl" href="#sec-A4">A4</a>).</p>
+    <p>Every optimizer in the next section has the form <span class="nw">\(\theta_{t+1}=\theta_t+\eta\,M_t\,g_t\).</span> I asked the same thing of each one: under what condition is its \(M_t\) exactly <span class="nw">\(\Sigma_t^{-1}\)?</span></p>
+    <div class="folds">
+      <p class="folds-label">Notes for this section</p>
+      <details class="fold" id="sec-I-4"><summary><span class="t"><span class="k">I.4</span><span class="tt">Natural policy gradient in this setting</span></span><span class="hint">my notes</span></summary>
+<div class="inner">
+<div class="eq">$$\Delta\theta_{\rm NPG}=\eta F(\theta_t)^{-1}\nabla_\theta J_\beta=\eta\,\Sigma_t^{-1}\Sigma_t z_t=\eta z_t=\eta\beta(\theta_{\rm opt}-\theta_t).$$</div>
+<ul>
+<li>\(\Sigma_t^{-1}\) undoes the rotation exactly; with \(\eta=1/\beta\) the step lands on \(\theta_{\rm opt}\) in one iteration from <em>any</em> starting point (the same phenomenon as Newton’s method solving a quadratic in one step, because in this family the KL-regularized problem is “quadratic in the KL metric”) [<a class="tl" href="#sec-A4">A4</a>].</li>
+<li><span class="nw">(\(\Sigma_t\)</span> is singular along the all-ones direction, a common shift of all logits that leaves the softmax unchanged; the inverse is a pseudo-inverse and \(z_t\) is only determined modulo that direction, which is harmless.)</li>
+<li>Every optimizer in Part II is \(\theta_{t+1}=\theta_t+\eta M_t g_t\) for some <span class="nw">\(M_t\);</span> they differ in what <em>cheaper approximation to \(\Sigma_t^{-1}\)</em> they use, and the hard cases test <em>when that approximation is structurally exact</em>.</li>
+</ul>
+</div></details>
+      <details class="fold" id="sec-A4"><summary><span class="t"><span class="k">A4</span><span class="tt">Natural gradient</span></span><span class="hint">background</span></summary>
+<div class="inner">
+<p><strong>Newton recap.</strong> \(\partial_{\Delta x}\big[f+\nabla f^\top\Delta x+\tfrac12\Delta x^\top H\Delta x\big]=0\) gives <span class="nw">\(\Delta x=-H^{-1}\nabla f\).</span></p>
+<p><strong>Unifying view: steepest descent in a trust region with a chosen metric.</strong> For any symmetric positive definite <span class="nw">\(M\),</span></p>
+<div class="eq">$$\min_{\Delta x}\ \nabla f^\top\Delta x\quad\text{s.t.}\quad\tfrac12\Delta x^\top M^{-1}\Delta x\le\epsilon\qquad\xrightarrow{\text{Lagrange}}\qquad\nabla f-\lambda M^{-1}\Delta x=0\ \Rightarrow\ \Delta x\propto M\nabla f.$$</div>
+<div class="table-wrap"><div class="table-scroll"><table class="data compact">
+<thead><tr>
+<th>method</th>
+<th>\(M\)</th>
+<th>metric that defines “a step of size <span class="nw">\(\epsilon\)”</span></th>
+<th>problem it fixes</th>
+</tr></thead><tbody>
+<tr><th>gradient descent</th><td>\(I\)</td><td>Euclidean ball</td><td>–</td></tr>
+<tr><th>Newton</th><td>\(H^{-1}\)</td><td><span class="nw">\(\Vert \Delta x\Vert _H\),</span> curvature of \(f\)</td><td>oscillation in high-curvature / crawling in low-curvature directions</td></tr>
+<tr><th>natural gradient</th><td>\(F^{-1}\)</td><td><span class="nw">\(\Vert \Delta\theta\Vert _F\approx\sqrt{2D_{\rm KL}}\),</span> curvature of the <em>distribution distance</em></td><td>same \(\Vert \Delta\theta\Vert _2\) moves the distribution very differently in saturated vs. unsaturated regions</td></tr>
+</tbody></table></div></div>
+<ul>
+<li><span class="arr why" title="reason or intuition">&larr;</span> every preconditioner is a choice of <em>which norm should bound the step</em>; the choice depends on what one wants to control (curvature of <span class="nw">\(f\),</span> or change of the distribution). Distinguish the <em>gradient</em> \(\nabla f\) from the <em>steepest-descent direction</em> \(M\nabla f\) under the chosen metric; \(\eta\) then sets the actual step.</li>
+</ul>
+<p><strong>Why not Newton on \(J(\theta)=\mathbb{E}_{p_\theta}[f]\) directly?</strong> Its Hessian is computable, \(\nabla^2J=\mathbb{E}_{p_\theta}\big[f(x)\big(ss^\top+\nabla^2\log p_\theta\big)\big]\), but (1) it is not positive semidefinite in general (Newton needs \(H\succ0\) for a descent direction) and (2) it mixes the <em>values</em> of \(f\) into the curvature, so it is not a pure description of the distribution’s geometry.</p>
+<p><strong>Derivation.</strong> We want to bound how far the <em>distribution</em> moves; how far the parameters move is secondary. Linearize the objective (the expectation has no closed form, so \(\Delta\theta\) must be the variable) and replace the Euclidean ball by the KL ball, approximated by <a class="tl" href="#sec-A2">A2</a>:</p>
+<div class="eq">$$\max_{\Delta\theta}\ \nabla J^\top\Delta\theta\quad\text{s.t.}\quad\tfrac12\Delta\theta^\top F\Delta\theta\le\epsilon\quad\Longrightarrow\quad\nabla J-\lambda F\Delta\theta=0\quad\Longrightarrow\quad\Delta\theta_{\rm NG}=\eta F^{-1}\nabla J$$</div>
+<p><span class="nw">(\(1/\lambda\)</span> absorbed into <span class="nw">\(\eta\)).</span></p>
+<p><strong>Geometry and whitening.</strong> The constraint is a level set \(\Delta\theta^\top F\Delta\theta=c\) of the KL around the current point: an ellipsoid giving the trust-region radius in every direction. Define <span class="nw">\(u:=F^{1/2}\Delta\theta\);</span> then <span class="nw">\(\Delta\theta^\top F\Delta\theta=u^\top u\):</span> in \(u\)-coordinates the KL ball is a Euclidean ball, and every Euclidean-only operation (sign, EMA, orthogonalization) becomes geometrically legitimate. This is the general form of Reference Whitening [<a class="tl" href="#sec-I-6-2">I.6.2</a>].</p>
+<p><strong>How NG differs from Newton.</strong></p>
+<ul>
+<li>\(F\) is the curvature of the <em>distribution distance</em>. <strong>C2: in a \(p_\theta\)-optimization problem the Fisher plays the role of the Hessian.</strong></li>
+<li>\(F\) is a covariance, hence PSD automatically: for any <span class="nw">\(v\),</span> \(v^\top\Sigma v=\mathbb{E}[(v^\top x)^2]\ge0\) (the variance of the projection onto <span class="nw">\(v\)),</span> and an eigenvalue equals the variance along its eigenvector, \(u_i^\top\Sigma u_i=\lambda_i\) (geometrically: the eigenvalues are the axis lengths of the covariance ellipsoid; an axis cannot have negative length).</li>
+<li>\(F\) does not depend on \(f\) at all, only on <span class="nw">\(p_\theta\).</span></li>
+</ul>
+<p><strong>Reparametrization invariance (vs. vanilla GD).</strong> Under \(\phi=h(\theta)\) the gradient transforms by the Jacobian, <span class="nw">\(\nabla_\phi J=(J_h^{-1})^\top\nabla_\theta J\),</span> and the Fisher, being the second-order coefficient of the parametrization-free scalar <span class="nw">\(D_{\rm KL}\),</span> transforms as a quadratic form, <span class="nw">\(F(\phi)=J_h^\top F(\theta)J_h\).</span> Combining, \(F(\phi)^{-1}\nabla_\phi J=J_h^{-1}F(\theta)^{-1}\nabla_\theta J\), i.e. the <em>same displacement in distribution space</em> written in the other coordinates <span class="arr why" title="reason or intuition">&larr;</span> natural gradient optimizes the distribution; the coordinates are incidental.</p>
+</div></details>
+      <details class="fold" id="sec-A5"><summary><span class="t"><span class="k">A5</span><span class="tt">Natural policy gradient and TRPO</span></span><span class="hint">background</span></summary>
+<div class="inner">
+<ul>
+<li>NG holds for any parametrized family; substituting \(p_\theta\to\pi_\theta(\tau)\) gives <strong>NPG</strong>: \(\Delta\theta=F^{-1}\nabla J\) with \(F=\mathbb{E}_{\tau\sim\pi_\theta}[\nabla\log\pi_\theta(\tau)\nabla\log\pi_\theta(\tau)^\top]\). From NG to NPG to softmax-NPG [<a class="tl" href="#sec-I-4">I.4</a>] is pure instantiation.</li>
+<li><strong>TRPO recap.</strong> Performance difference lemma: <span class="nw">\(J(\pi')=J(\pi)+\mathbb{E}_{s,a\sim\pi'}[A^\pi(s,a)]\).</span> Surrogate (sample from the old policy, importance-weight the action): \(L_\pi(\pi')=J(\pi)+\mathbb{E}_{s,a\sim\pi}\big[\tfrac{\pi'(a|s)}{\pi(a|s)}A^\pi(s,a)\big]\). Lower bound <span class="nw">\(J(\pi')\ge L_\pi(\pi')-C\,D_{\rm KL}^{\max}(\pi,\pi')\):</span> improving the right-hand side guarantees true improvement, which vanilla PG never guarantees for a finite step. (PPO replaces the KL by clipping the ratio <span class="nw">\(r_t=\pi'/\pi\in[0.8,1.2]\);</span> the ratio is itself a KL-like drift measure, and once clipped the term’s gradient is zero, which stops the drift.)</li>
+<li><strong>NPG = TRPO as the trust region shrinks.</strong> Differentiating the surrogate at \(\theta'=\theta\) gives <span class="nw">\(\nabla_{\theta'}L_\pi|_{\theta'=\theta}=\nabla_\theta J\),</span> so both solve the same linearized problem; TRPO keeps the exact surrogate and enforces the exact KL by line search at finite radius <span class="nw">\(\delta\);</span> as \(\delta\to0\) the nonlinear terms reduce to their first-order approximations and the solution is the NPG step.</li>
+</ul>
+</div></details>
+    </div>
+
+    <h2 id="optimizers"><span class="no">05</span>Cheaper preconditioners, and what each one assumes</h2>
+    <p>Inverting the Fisher at every step is too expensive for a large model, so something cheaper has to stand in for it. Two questions sort the candidates (note <a class="tl" href="#sec-I-7">I.7</a>). Can \(M_t\) ever equal <span class="nw">\(\Sigma_t^{-1}\)?</span> And does the update keep the magnitude of the gradient, or cap every step? The first decides whether a method can find the right direction at all, and the second decides how much damage a wrong direction can do.</p>
+
+    <div class="table-wrap wide" id="tab-opt">
+      <div class="table-title">Table 2 &middot; What each preconditioner is built from, and when it is exact</div>
+      <div class="table-scroll">
+      <table class="data cmp">
+        <thead><tr><th>Method</th><th>\(M_t\) is built from</th><th>It equals \(\Sigma_t^{-1}\) when</th><th>Step size</th></tr></thead>
+        <tbody>
+          <tr><th>Natural gradient</th><td>the Fisher at the current policy, inverted at every step</td><td>always</td><td>kept</td></tr>
+          <tr><th>SignPG, Adam</th><td>a rescaling of each coordinate of the gradient</td><td>the Fisher is diagonal in the parameter basis, which here means \(U=I\)</td><td>capped</td></tr>
+          <tr><th>K-FAC</th><td>one Kronecker product, \(\mathbb{E}_x[\Sigma^Y(x)]\otimes\mathbb{E}_x[\phi\phi^\top]\)</td><td>the output covariance \(\Sigma^Y(x)\) is the same in every context</td><td>kept</td></tr>
+          <tr><th>Shampoo</th><td>row and column second moments of past gradients, each to the power \(-1/4\)</td><td>at best when the Fisher is nearly isotropic on the gradient&rsquo;s singular directions; the bound and the exponent leave it weaker than \(F^{-1}\)</td><td>kept</td></tr>
+          <tr><th>Muon</th><td>the polar factor of the gradient: all singular values set to one</td><td>the Fisher is nearly isotropic on the gradient&rsquo;s singular directions</td><td>capped</td></tr>
+          <tr><th>Reference whitening</th><td>the exact Fisher at the reference, computed once and frozen</td><td>the policy is still close to the reference</td><td>depends on the update used inside</td></tr>
+        </tbody>
+      </table>
+      </div>
+    </div>
+
+    <p>There is a way to see all of them at once. Steepest ascent needs a definition of how large a step is, and every preconditioner is a choice of which norm should bound the step (note <a class="tl" href="#sec-A4">A4</a>). Draw the steps that a norm allows as a ball. The method then takes the point of the ball that lies furthest along the gradient. When the ball has the shape of a KL ball, that point lies in the direction of the optimum.</p>
+
+    <figure class="fig-block wide" id="fig-balls">
+      <div class="fig-title">Figure 5 &middot; Every optimizer has its own idea of a unit step</div>
+      <div class="fig-sub">Each ball holds the steps that one method allows. The black arrow is the step it takes, the orange arrow is the gradient, and the blue dot is the optimum. Add the difficulties one by one.</div>
+      <div class="schema geo" id="geo-balls">
+        <div class="schema-ctl top">
+          <div class="seg" role="group" aria-label="Difficulty added">
+            <button type="button" data-v="1" aria-pressed="true">Spread out</button><button type="button" data-v="2" aria-pressed="false">+ concentrates</button><button type="button" data-v="3" aria-pressed="false">+ features rotate</button><button type="button" data-v="4" aria-pressed="false">+ contexts differ</button><button type="button" data-v="5" aria-pressed="false">+ policy moves</button>
+          </div>
+          <span class="schema-say" aria-live="polite"></span>
+        </div>
+        <div class="balls">
+          <div class="ball" data-k="round"><h4>Plain gradient, Muon</h4><p>a round ball</p><svg viewBox="0 0 280 208" role="img" aria-label="Plain gradient, Muon: the ball of allowed steps and the step it takes"></svg><span class="ball-tag"></span></div>
+          <div class="ball" data-k="box"><h4>SignPG, Adam</h4><p>a box along the coordinates</p><svg viewBox="0 0 280 208" role="img" aria-label="SignPG, Adam: the ball of allowed steps and the step it takes"></svg><span class="ball-tag"></span></div>
+          <div class="ball" data-k="half"><h4>Shampoo</h4><p>half-way to the KL ball</p><svg viewBox="0 0 280 208" role="img" aria-label="Shampoo: the ball of allowed steps and the step it takes"></svg><span class="ball-tag"></span></div>
+          <div class="ball" data-k="kfac"><h4>K-FAC</h4><p>the KL ball averaged over contexts</p><svg viewBox="0 0 280 208" role="img" aria-label="K-FAC: the ball of allowed steps and the step it takes"></svg><span class="ball-tag"></span></div>
+          <div class="ball" data-k="frozen"><h4>Reference whitening</h4><p>the KL ball at the reference</p><svg viewBox="0 0 280 208" role="img" aria-label="Reference whitening: the ball of allowed steps and the step it takes"></svg><span class="ball-tag"></span></div>
+          <div class="ball" data-k="exact"><h4>Natural gradient</h4><p>the KL ball right here</p><svg viewBox="0 0 280 208" role="img" aria-label="Natural gradient: the ball of allowed steps and the step it takes"></svg><span class="ball-tag"></span></div>
+        </div>
+      </div>
+      <figcaption>A plane of two parameters, with each ball scaled to the same area. The step always touches the ball where the dashed line, perpendicular to the gradient, leaves it. Muon&rsquo;s spectral-norm ball treats all directions alike, and for a single column it is the round ball of the plain gradient. Shampoo is drawn at its best, with the square root of the exact geometry.</figcaption>
+    </figure>
+
+    <p><strong>Coordinatewise methods.</strong> SignPG moves every coordinate by exactly <span class="nw">\(\pm\eta\),</span> and Adam <a class="cite" href="#ref-7">[7]</a> behaves like a smoothed sign when the gradient statistics are roughly stationary. Their ball is a box aligned with the parameters. Neither has an operation that uses one coordinate to correct another, so a diagonal \(M\) can equal \(F^{-1}\) only if \(F\) is itself diagonal in that basis (note <a class="tl" href="#sec-B5">B5</a>).</p>
+    <p><strong>K-FAC.</strong> With a matrix parameter \(W\in\mathbb{R}^{K\times D}\) and logits <span class="nw">\(W\phi(x)\),</span> the score is an outer product, and the Fisher becomes a sum of Kronecker products, one per context: \(F=\mathbb{E}_x\big[\Sigma^Y(x)\otimes\phi(x)\phi(x)^\top\big]\). K-FAC <a class="cite" href="#ref-8">[8]</a> replaces the sum by a single product of two averages, which turns one \(O(P^3)\) inverse into two small ones. The replacement is exact if and only if \(\Sigma^Y(x)\) does not depend on \(x\) (notes <a class="tl" href="#sec-I-5">I.5</a> and <a class="tl" href="#sec-I-6-1">I.6.1</a>).</p>
+    <p><strong>Shampoo.</strong> Full-matrix Adagrad <a class="cite" href="#ref-9">[9]</a> comes out of minimizing a regret bound under a trace budget, which gives the preconditioner \(H_t^{-1/2}\) with <span class="nw">\(H_t=\sum_s g_sg_s^\top\).</span> Shampoo <a class="cite" href="#ref-10">[10]</a> bounds \(H_t\) from above by a Kronecker product of two square roots and applies the Adagrad rule to the bound, which is where the exponent \(-1/4\) comes from. Compared with \(F^{-1}\) the correction is weakened twice, once by the bound and once by the exponent (notes <a class="tl" href="#sec-B2">B2</a> and <a class="tl" href="#sec-B3">B3</a>).</p>
+    <p><strong>Muon.</strong> Steepest ascent under a spectral-norm constraint has a closed-form solution, by the von Neumann trace inequality: keep the singular vectors of the gradient and set every singular value to the same number. That is the polar factor \(UV^\top\) of <span class="nw">\(G=U\Sigma V^\top\),</span> and it is the update of Muon <a class="cite" href="#ref-11">[11]</a>. It keeps the directions of the gradient and erases their magnitudes, so it has no way to amplify a direction that the Fisher has suppressed and that the gradient therefore barely contains (note <a class="tl" href="#sec-B4">B4</a>).</p>
+    <p><strong>Reference whitening.</strong> The write-up <a class="cite" href="#ref-2">[2]</a> proposes a cheaper way to use the true geometry: compute the exact Fisher once, at the reference, and freeze it. With \(F_0=F(\theta_{\mathrm{ref}})\) and coordinates <span class="nw">\(u=F_0^{1/2}(\theta-\theta_{\mathrm{ref}})\),</span> the KL divergence near the reference becomes <span class="nw">\(\tfrac12\lVert u\rVert^2\).</span> Operations that quietly assume Euclidean geometry, such as taking a sign, normalizing by a moving average, or orthogonalizing, become legitimate again in \(u\)-space.</p>
+
+    <figure class="fig-block wide" id="fig-white">
+      <div class="fig-title">Figure 6 &middot; Whitening changes the coordinates until KL looks Euclidean</div>
+      <div class="fig-sub">Drag from the original coordinates to the whitened ones. The gradient turns onto the direction of the optimum.</div>
+      <div class="schema geo" id="geo-white">
+        <div class="schema-x"><svg viewBox="0 0 760 350" role="img" aria-label="A grid that deforms while the ellipses of equal KL become circles, and the gradient and the direction to the optimum come to coincide"></svg></div>
+        <p class="geo-key">Ovals: equal KL from the reference. Shaded: one sign step in whitened coordinates.</p>
+        <div class="schema-ctl">
+          <button class="replay" type="button">Play</button>
+          <input type="range" min="0" max="100" value="0" step="1" aria-label="From the original coordinates to the whitened ones">
+          <output></output>
+        </div>
+      </div>
+      <figcaption>The construction makes no structural assumption about <span class="nw">\(F_0\).</span> Its only error is staleness: \(F(\theta_t)\) drifts away from \(F_0\) as the policy moves, and the ovals drawn here slowly stop being the right ones (note <a class="tl" href="#sec-I-6-2">I.6.2</a>).</figcaption>
+    </figure>
+    <div class="folds">
+      <p class="folds-label">Notes for this section</p>
+      <details class="fold" id="sec-I-7"><summary><span class="t"><span class="k">I.7</span><span class="tt">A map of the optimizers: two axes and one question</span></span><span class="hint">my notes</span></summary>
+<div class="inner">
+<p>Every method is <span class="nw">\(\theta_{t+1}=\theta_t+\eta M_tg_t\).</span> The write-up classifies \(M_t\) along two independent axes:</p>
+<div class="table-wrap"><div class="table-scroll"><table class="data compact">
+<thead><tr>
+<th></th>
+<th><strong>Gradient basis</strong> <span class="nw">(\(M\)</span> diagonal in the parameter basis)</th>
+<th><strong>Fisher basis</strong> <span class="nw">(\(M\approx F^{-1}\))</span></th>
+<th><strong>Spectral basis</strong> <span class="nw">(\(M\)</span> from the SVD of \(g\) itself)</th>
+</tr></thead><tbody>
+<tr><th><strong>keeps magnitude</strong></th><td>KL-PG, momentum</td><td>NPG, K-FAC, RW-NPG, OnlineNewton</td><td>Shampoo</td></tr>
+<tr><th><strong>discards magnitude</strong></th><td>SignPG, Adam</td><td>(none standard)</td><td>Muon, SOAP</td></tr>
+</tbody></table></div></div>
+<p><strong>Axis 1 (basis): can \(M_t\) ever equal <span class="nw">\(\Sigma_t^{-1}\)?</span></strong> This is the only question that decides whether a method can undo the rotation.</p>
+<ul>
+<li><em>Gradient basis.</em> \(M\) is diagonal, and a diagonal matrix equals \(F^{-1}\) only if \(F\) is diagonal in the parameter basis, i.e. only at \(U=I\) (<a class="tl" href="#sec-I-2">I.2</a>, <a class="tl" href="#sec-I-5">I.5</a>). Away from \(U=I\) the failure is structural: no choice of the diagonal entries can help, because the update rule has no operation that uses coordinate \(j\) to correct coordinate \(i\) [<a class="tl" href="#sec-B5">B5</a>].</li>
+<li><em>Spectral basis.</em> \(M\) is built from the singular structure of \(g_t\) (Muon [<a class="tl" href="#sec-B4">B4</a>]) or its history (Shampoo [<a class="tl" href="#sec-B3">B3</a>]); it can match \(F^{-1}\) only when \(F\) is approximately <em>isotropic</em> on the gradient’s singular directions, so that equalizing the gradient’s singular values is the same as inverting <span class="nw">\(F\).</span> In a bandit this happens e.g. for Haar-random features with roughly uniform \(\pi_{\rm ref}\) (\(\Sigma_\theta=U^\top(\tfrac1K I-\tfrac1{K^2}\mathbf{1}\mathbf{1}^\top)U\), a scaled projector); it is a property of the problem, and Muon does nothing to bring it about <span class="nw">(\(\mu\)</span>P-tuned LLMs are engineered so activation/gradient covariances are roughly isotropic, which is why “Muon ≈ NPG” is a useful statement there).</li>
+<li><em>Fisher basis.</em> \(M\) uses the true curvature; it is exact whenever its <em>structural assumption</em> holds (Kronecker separability for K-FAC; <span class="nw">“\(F_0\)</span> is still the right metric” for RW). Its weak spot is whether the assumption is true; precision is never the issue.</li>
+</ul>
+<p><strong>Axis 2 (magnitude): is there a hard cap on the step?</strong> Independent of direction.</p>
+<ul>
+<li><em>Keeps magnitude:</em> one-step exactness when the geometry is right, but nothing bounds the step when the geometry is wrong (stale <span class="nw">\(F_0\)).</span></li>
+<li><em>Discards magnitude</em> (sign / EMA-normalize / orthogonalize): a built-in per-coordinate or per-direction cap, i.e. an implicit trust region [<a class="tl" href="#sec-A4">A4</a>] without writing down a constraint; the price is precision.</li>
+<li><span class="arr why" title="reason or intuition">&larr;</span> axis 1 decides whether the method <em>can</em> find the right direction; axis 2 decides how much damage a wrong direction does. Two orthogonal questions, hence two axes.</li>
+</ul>
+<p>The four settings of Part II each remove one structural assumption from one cell of this table.</p>
+</div></details>
+      <details class="fold" id="sec-B5"><summary><span class="t"><span class="k">B5</span><span class="tt">SignPG and Adam: coordinatewise methods</span></span><span class="hint">background</span></summary>
+<div class="inner">
+<ul>
+<li><strong>SignPG:</strong> <span class="nw">\(\theta_{t+1}=\theta_t+\eta\,\mathrm{sign}(g_t)\):</span> every coordinate moves by exactly <span class="nw">\(\pm\eta\).</span></li>
+<li><strong>Adam in the stationary regime:</strong> \(m_t/\sqrt{v_t+\epsilon}\approx g_t/\sqrt{g_t^2}=\mathrm{sign}(g_t)\) when the gradient statistics are roughly stationary; so Adam is a smoothed sign method, and sign is the extreme case (all magnitude removed).</li>
+<li>Both are <em>diagonal</em> preconditioners in the parameter basis; neither has any operation that uses coordinate \(j\) to correct coordinate <span class="nw">\(i\).</span></li>
+<li><strong>Equivalence to NPG:</strong> a diagonal \(M\) can equal \(F^{-1}\) only if \(F\) is diagonal in the parameter basis (the inverse of a diagonal matrix is diagonal, and “divide each coordinate by its own scale” is then exactly <span class="nw">\(F^{-1}\)).</span> In every other basis the cross terms of \(F\) are invisible to these methods and cannot be undone [<a class="tl" href="#sec-I-7">I.7</a>].</li>
+<li><strong>What “discarding magnitude” buys:</strong> a hard per-coordinate cap on the step, i.e. an implicit trust region [<a class="tl" href="#sec-A4">A4</a>]: even a badly wrong direction can only do bounded damage per step, and a stateless sign step is corrected next step. <strong>What it costs:</strong> no per-coordinate information on <em>how far</em> to go, hence a jitter of size \(\eta\) around any fixed point unless the gradient underflows.</li>
+</ul>
+</div></details>
+      <details class="fold" id="sec-I-5"><summary><span class="t"><span class="k">I.5</span><span class="tt">Matrix bandit: score function and Kronecker-structured Fisher</span></span><span class="hint">my notes</span></summary>
+<div class="inner">
+<p><strong>Policy.</strong> <span class="nw">\(\pi_W(y|x)=\mathrm{softmax}_y(\ell)\),</span> <span class="nw">\(\ell=W\phi(x)\in\mathbb{R}^K\),</span> so <span class="nw">\(\log\pi_W(y|x)=\ell_y-\log\sum_i e^{\ell_i}\).</span></p>
+<p><strong>Score function via the chain rule through the logits.</strong> Unlike the vector case <span class="nw">(\(\phi(y)^\top\theta\)</span> is scalar-valued), \(\ell=W\phi(x)\) is vector-valued in a matrix argument, so differentiate in two stages:</p>
+<ul>
+<li>output side: \(\dfrac{\partial}{\partial\ell_i}\big[\ell_y-\log\sum_je^{\ell_j}\big]=\mathbf{1}[i=y]-\pi_W(i|x)\), i.e. \(\nabla_\ell\log\pi_W(y|x)=e_y-\pi_W(\cdot|x)=:\delta(y,x)\in\mathbb{R}^K\) <span class="arr why" title="reason or intuition">&larr;</span> the “output-side error”: exactly the vector-bandit score \(\bar\phi(y)=e_y-\pi\) at \(U=I\) (output features are one-hot, so this identification always holds here); \(\pi_W(\cdot|x)=\mathbb{E}_{\pi_W}[e_{y'}]\) is again the mean feature.</li>
+<li>input side: <span class="nw">\(\dfrac{\partial\ell_i}{\partial W_{ij}}=\phi(x)_j\).</span></li>
+<li><span class="arr" title="derivation step">&rarr;</span> \(\dfrac{\partial\log\pi_W(y|x)}{\partial W_{ij}}=\delta(y,x)_i\,\phi(x)_j\), which is entry \((i,j)\) of an outer product:
+<div class="eq">$$\nabla_W\log\pi_W(y|x)=\delta(y,x)\,\phi(x)^\top\in\mathbb{R}^{K\times D}$$</div>
+<p><span class="arr why" title="reason or intuition">&larr;</span> score matrix = (output-side error) ⊗ (input-side context feature); rank one per sample. Vectorizing an outer product gives a Kronecker product [<a class="tl" href="#sec-A6">A6</a>], which is where the Fisher’s structure comes from.</p></li>
+</ul>
+<p><strong>Fisher.</strong> With column-major \(\mathrm{vec}(uv^\top)=v\otimes u\) [<a class="tl" href="#sec-A6">A6</a>-1] and the mixed-product rule [<a class="tl" href="#sec-A6">A6</a>-2]:</p>
+<div class="eq">$$F=\mathbb{E}_{x,y}\big[(\phi\otimes\delta)(\phi\otimes\delta)^\top\big]=\mathbb{E}_{x,y}\big[(\phi\phi^\top)\otimes(\delta\delta^\top)\big]=\mathbb{E}_x\Big[\phi(x)\phi(x)^\top\otimes\underbrace{\mathbb{E}_{y\sim\pi_W(\cdot|x)}[\delta\delta^\top]}_{=:\Sigma^Y(x)}\Big]$$</div>
+<p>(the \(\phi\phi^\top\) factor does not depend on \(y\) and is pulled out of the inner expectation by bilinearity of \(\otimes\) [<a class="tl" href="#sec-A6">A6</a>-3]; the factors can also be written in the other order, <span class="nw">\(\mathbb{E}_x[\Sigma^Y(x)\otimes\phi\phi^\top]\),</span> which is the same matrix up to the row-/column-major vectorization convention).</p>
+<ul>
+<li>\(\Sigma^Y(x)\) is the vector-bandit \(\Sigma_\theta\) of the sub-bandit “context <span class="nw">\(x\)”</span> (a \(K\times K\) output-side covariance); \(\phi(x)\phi(x)^\top\) is the input-side geometry.</li>
+<li><strong>At <span class="nw">\(U=I\):</span></strong> \(\phi(x_i)\phi(x_i)^\top=e_ie_i^\top\) has a single nonzero entry, so
+<div class="eq">$$F=\sum_ip(x_i)\,e_ie_i^\top\otimes\Sigma^Y(x_i)=\mathrm{blockdiag}\big(p(x_1)\Sigma^Y(x_1),\dots,p(x_D)\Sigma^Y(x_D)\big).$$</div>
+<p>Block-diagonal <span class="arr why" title="reason or intuition">&larr;</span> inference reads only column \(W_{:,i}\) for context <span class="nw">\(i\),</span> so the gradient w.r.t. \(W_{:,i}\) depends only on context <span class="nw">\(i\):</span> the matrix bandit is \(D\) independent vector bandits. (And each block is itself nearly diagonal by <a class="tl" href="#sec-I-2">I.2</a>, so at \(U=I\) the whole Fisher is nearly diagonal in the parameter basis: the best possible case for coordinatewise methods.)</p></li>
+<li><strong>At <span class="nw">\(U\neq I\):</span></strong> \(\phi(x_i)\phi(x_i)^\top\) is dense, contexts share coordinates, \(F\) has cross-context blocks, and no coordinatewise \(M\) can match <span class="nw">\(F^{-1}\).</span></li>
+</ul>
+<p><strong>Gradient identity in matrix form.</strong> With realizable rewards \(r(x,\cdot)=W^\star\phi(x)\) and <span class="nw">\(Z_t:=W^\star-\beta(W_t-W_{\rm ref})\),</span> the per-context computation of <a class="tl" href="#sec-I-3">I.3</a> applied to the logits \(\ell=W\phi(x)\) and chained through \(\partial\ell/\partial W\) gives</p>
+<div class="eq">$$G_t=\nabla_WJ_\beta=\mathbb{E}_x\big[\Sigma^Y(x)\,Z_t\,\phi(x)\phi(x)^\top\big]\quad\Longleftrightarrow\quad\mathrm{vec}(G_t)=F\,\mathrm{vec}(Z_t)$$</div>
+<p>(by \((A\otimes B)\mathrm{vec}(X)=\mathrm{vec}(BXA^\top)\) [<a class="tl" href="#sec-A6">A6</a>-4]). Same identity as in <a class="tl" href="#sec-I-3">I.3</a>, same two failure modes, now with a Kronecker-structured <span class="nw">\(\Sigma_t\).</span></p>
+</div></details>
+      <details class="fold" id="sec-A6"><summary><span class="t"><span class="k">A6</span><span class="tt">Kronecker product toolkit</span></span><span class="hint">background</span></summary>
+<div class="inner">
+<p>Identities 1 to 4 are used by K-FAC [<a class="tl" href="#sec-I-5">I.5</a>, <a class="tl" href="#sec-I-6-1">I.6.1</a>]; 2, 4 and 5 by Shampoo [<a class="tl" href="#sec-B3">B3</a>].</p>
+<ol>
+<li><strong>\(\mathrm{vec}(uv^\top)=v\otimes u\)</strong> (column-major vec, <span class="nw">\(u\in\mathbb{R}^K\),</span> <span class="nw">\(v\in\mathbb{R}^D\)).</span> Check with <span class="nw">\(K=D=2\):</span> \(uv^\top=\begin{bmatrix}u_1v_1&amp;u_1v_2\\u_2v_1&amp;u_2v_2\end{bmatrix}\) stacked by columns is <span class="nw">\((u_1v_1,u_2v_1,u_1v_2,u_2v_2)\),</span> and \(v\otimes u=(v_1u,\,v_2u)\) is the same list.</li>
+<li><strong>Mixed product: <span class="nw">\((A\otimes B)(C\otimes D)=(AC)\otimes(BD)\).</span></strong> Block \((i,j)\) of \(A\otimes B\) is <span class="nw">\(A_{ij}B\);</span> block matrix multiplication treats each block as a “big scalar”, so block \((i,k)\) of the product is <span class="nw">\(\sum_j(A_{ij}B)(C_{jk}D)=(AC)_{ik}(BD)\).</span> Consequence with <span class="nw">\(C=A^{-1}\),</span> <span class="nw">\(D=B^{-1}\):</span> \(\boxed{(A\otimes B)^{-1}=A^{-1}\otimes B^{-1}}\) <span class="arr why" title="reason or intuition">&larr;</span> this is the entire source of K-FAC’s savings: two small inverses instead of one \(O((KD)^3)\) inverse.</li>
+<li><strong>Bilinearity:</strong> <span class="nw">\(c(A\otimes B)=(cA)\otimes B=A\otimes(cB)\),</span> and hence constants (and \(x\)-independent matrices) pull out of expectations of Kronecker products.</li>
+<li><strong>\((A\otimes B)\,\mathrm{vec}(X)=\mathrm{vec}(BXA^\top)\)</strong> (apply a Kronecker preconditioner as two ordinary matrix products, never forming the big matrix).</li>
+<li><strong>Spectra and powers.</strong> If <span class="nw">\(A=U_A\Lambda_AU_A^\top\),</span> <span class="nw">\(B=U_B\Lambda_BU_B^\top\),</span> then by (2) \(A\otimes B=(U_A\otimes U_B)(\Lambda_A\otimes\Lambda_B)(U_A\otimes U_B)^\top\): the eigenvalues of \(A\otimes B\) are all products <span class="nw">\(\lambda_i(A)\lambda_j(B)\),</span> and since powers of a diagonal matrix are elementwise, \(\boxed{(A\otimes B)^p=A^p\otimes B^p}\) for any real <span class="nw">\(p\).</span></li>
+</ol>
+</div></details>
+      <details class="fold" id="sec-I-6-1"><summary><span class="t"><span class="k">I.6.1</span><span class="tt">K-FAC: replace a sum of Kronecker products by one Kronecker product</span></span><span class="hint">my notes</span></summary>
+<div class="inner">
+<ul>
+<li>\(F=\mathbb{E}_x[\Sigma^Y(x)\otimes\phi\phi^\top]\) is a <em>sum</em> of Kronecker products (one per context) <span class="arr" title="derivation step">&rarr;</span> not itself a Kronecker product, so inverting it still costs <span class="nw">\(O(P^3)\).</span></li>
+<li><strong>The single K-FAC approximation:</strong>
+<div class="eq">$$F\;\approx\;\mathbb{E}_x[\Sigma^Y(x)]\otimes\mathbb{E}_x[\phi(x)\phi(x)^\top]=:\Psi\otimes\Phi$$</div>
+<p><span class="arr why" title="reason or intuition">&larr;</span> “replace each context’s own output covariance by the <em>average</em> output covariance, then multiply by the average input geometry”.</p></li>
+<li><strong>When it is exact:</strong> iff \(\Sigma^Y(x)\) does not depend on \(x\) (then it is a constant and pulls out of \(\mathbb{E}_x\) by bilinearity [<a class="tl" href="#sec-A6">A6</a>-3], turning \(\approx\) into <span class="nw">\(=\)).</span> This is <em>the</em> homogeneous vs. heterogeneous distinction of Part II. The condition is structural: numerical precision has nothing to do with it.</li>
+<li><strong>What it buys:</strong> \(F^{-1}\approx\Psi^{-1}\otimes\Phi^{-1}\) [<a class="tl" href="#sec-A6">A6</a>-2], so inversion costs \(O(K^3+D^3)\) instead of <span class="nw">\(O(P^3)\),</span> and applying it never materializes the \(P\times P\) matrix:
+<div class="eq">$$F^{-1}\mathrm{vec}(G)\approx\mathrm{vec}(\Psi^{-1}G\,\Phi^{-1})\quad\text{(two ordinary matrix products, }O(K^2D+KD^2)).$$</div></li>
+<li>(K-FAC is recomputed at the <em>current</em> \(\pi_t\) every step: always up to date, but structurally wrong whenever contexts are heterogeneous. EKFAC corrects only the eigenvalues inside the same Kronecker eigenbasis, so it inherits the same structural error.)</li>
+</ul>
+</div></details>
+      <details class="fold" id="sec-B1"><summary><span class="t"><span class="k">B1</span><span class="tt">Momentum and diagonal Adagrad: two different noises</span></span><span class="hint">background</span></summary>
+<div class="inner">
+<ul>
+<li><strong>Momentum</strong> fixes <em>temporal</em> inconsistency of one coordinate: averaging past gradients cancels components whose sign flips between steps (noise) and reinforces components with a consistent sign (signal). It cannot compare coordinates.</li>
+<li><strong>Diagonal Adagrad / RMSProp / Adam</strong> fix <em>spatial</em> imbalance at one instant: different coordinates have different curvature, so one shared step size overshoots in stiff directions and crawls in flat ones. Heuristic: stiff directions tend to produce persistently large gradients, so normalize each coordinate by the (root of the) accumulated squared gradient.</li>
+<li><strong>Newton as the reference point.</strong> \(H^{-1}\nabla f\) with \(H=U\Lambda U^\top\) rescales the component of \(\nabla f\) along eigenvector \(u_i\) by <span class="nw">\(1/\lambda_i\):</span> large curvature, small step. When \(H\) is diagonal the eigenvectors are the coordinate axes and this becomes a per-parameter rescaling; when it is not, the rescaling happens in the eigenbasis and is projected back, coupling several parameters. <strong>Any preconditioner \(M\) rescales the gradient along <span class="nw">\(M\)’</span>s own eigenbasis; a diagonal \(M\) can only rescale along the coordinate axes.</strong></li>
+</ul>
+</div></details>
+      <details class="fold" id="sec-B2"><summary><span class="t"><span class="k">B2</span><span class="tt">Full-matrix Adagrad: the regret bound and why it approximates NPG</span></span><span class="hint">background</span></summary>
+<div class="inner">
+<p><strong>Definition.</strong> <span class="nw">\(H_t=\sum_{s\le t}g_sg_s^\top\in\mathbb{R}^{P\times P}\),</span> \(\;x_{t+1}=x_t-\eta H_t^{-1/2}g_t\) (gradient as a vector; the preconditioner is the inverse <em>square root</em>).</p>
+<p><strong>Why it approximates NPG (in a \(p_\theta\) problem).</strong> By <a class="tl" href="#sec-A2">A2</a> the second moment of a minibatch gradient is proportional to the Fisher. Treating \(g_1,\dots,g_t\) as samples of the gradient distribution, <span class="nw">\(\tfrac1tH_t\approx\mathbb{E}[gg^\top]\propto F\):</span> the empirical second moment of the gradient history is a heuristic estimate of the Fisher, so full-matrix Adagrad is an approximate NPG (with the <em>square root</em> rather than the inverse, see below).</p>
+<ul>
+<li>The approximation is loose because \(\theta\) moves: \(g_1\) and \(g_t\) are drawn from different distributions, so \(H_t\) is a history-weighted mixture of curvatures rather than a sample covariance at one \(\theta\) <span class="arr" title="derivation step">&rarr;</span> RMSProp / Adam replace the sum by an EMA, <span class="nw">\(v_t=\beta v_{t-1}+(1-\beta)g_tg_t^\top\),</span> to track the drift.</li>
+<li>(For an ordinary scalar objective \(f(x)\) there is no such link between \(H_t\) and the Hessian.)</li>
+</ul>
+<p><strong>Where \(H_t^{-1/2}\) comes from: online regret minimization.</strong></p>
+<ul>
+<li>Regret against the best fixed <span class="nw">\(\theta^\star\):</span> \(\mathrm{Regret}_t=\sum_sf_s(\theta_s)-f_s(\theta^\star)\le\sum_sg_s^\top(\theta_s-\theta^\star)\) (convexity: the tangent plane is a global lower bound).</li>
+<li>Choose a <em>fixed</em> SPD preconditioner \(S\) and update \(\theta_{s+1}=\theta_s-\eta S^{-1}g_s\) (the trust-region template of <a class="tl" href="#sec-A4">A4</a> with <span class="nw">\(M=S^{-1}\)).</span> In the \(S\)-norm,
+<div class="eq">$$\|\theta_{s+1}-\theta^\star\|_S^2=\|\theta_s-\theta^\star\|_S^2-2\eta\,g_s^\top(\theta_s-\theta^\star)+\eta^2g_s^\top S^{-1}g_s,$$</div>
+<p>so \(g_s^\top(\theta_s-\theta^\star)=\tfrac1{2\eta}\big(\|\theta_s-\theta^\star\|_S^2-\|\theta_{s+1}-\theta^\star\|_S^2\big)+\tfrac\eta2g_s^\top S^{-1}g_s\); summing telescopes:</p>
+<div class="eq">$$\mathrm{Regret}_t\le\underbrace{\tfrac1{2\eta}\|\theta_1-\theta^\star\|_S^2}_{\text{initial distance}}+\underbrace{\tfrac\eta2\sum_{s\le t}g_s^\top S^{-1}g_s}_{\text{accumulated gradient cost}}.$$</div></li>
+<li>Minimizing the second term alone is trivial <span class="nw">(\(S\to\infty\)</span> makes <span class="nw">\(S^{-1}\to0\)),</span> so add a budget: \(\min_{S\succ0,\ \mathrm{tr}(S)\le c}\sum_sg_s^\top S^{-1}g_s=\min\mathrm{tr}(S^{-1}H_t)\). With \(\tfrac{d}{dS}\mathrm{tr}(S^{-1}H)=-S^{-1}HS^{-1}\) and a multiplier on <span class="nw">\(\mathrm{tr}(S)\):</span> \(S^{-1}HS^{-1}=\lambda I\) <span class="arr" title="derivation step">&rarr;</span> \(S^2\propto H\) <span class="arr" title="derivation step">&rarr;</span> <span class="nw">\(\boxed{S^\star\propto H_t^{1/2}}\),</span> which is exactly the \(H_t^{-1/2}\) preconditioner.
+<ul>
+<li><strong>Why trace as the budget.</strong> \(\mathrm{tr}(S)=\sum_i\lambda_i(S)\) is the total “stretching” of \(S\) summed over directions, basis-independent (an intrinsic size), so it does not smuggle a preferred direction into the solution; it is <em>linear</em> in <span class="nw">\(S\),</span> which is what makes the constrained problem solvable in closed form; and it is the matrix analogue of “a fixed step budget \(\|\Delta x\|\le\epsilon\) allocated across directions by efficiency”, except that what is allocated is the <em>spectrum</em> of a matrix rather than the components of a vector.</li>
+<li><strong>Diagonal restriction.</strong> Forcing \(S\) diagonal gives <span class="nw">\(S_{ii}\propto\sqrt{\sum_sg_{s,i}^2}\):</span> diagonal Adagrad, whose eigenvectors are the coordinate axes, so it can no longer represent any direction.</li>
+</ul></li>
+<li><strong>How \(H_t\) encodes “where gradients accumulated”.</strong> A matrix is a linear map and cannot express an accumulated <em>amount</em> by itself; its quadratic form can: \(v^\top H_tv=\sum_s(g_s^\top v)^2\) is the total squared gradient energy along <span class="nw">\(v\),</span> so the top eigenvector of \(H_t\) is the direction in which gradients historically piled up, and \(H_t^{-1/2}\) shrinks steps most there <span class="arr why" title="reason or intuition">&larr;</span> full-matrix Adagrad normalizes along <em>arbitrary</em> directions determined by the data, and the coordinate axes are just one special case. (Quadratic forms answer “how strong is the quantity along this one direction, all other directions stripped away”: directional curvature <span class="nw">\(v^\top Hv\),</span> variance of a projection <span class="nw">\(v^\top\Sigma v\),</span> accumulated gradient energy <span class="nw">\(v^\top H_tv\).)</span></li>
+</ul>
+</div></details>
+      <details class="fold" id="sec-B3"><summary><span class="t"><span class="k">B3</span><span class="tt">Shampoo: a Kronecker approximation of full-matrix Adagrad</span></span><span class="hint">background</span></summary>
+<div class="inner">
+<p><strong>Setting.</strong> Parameter is a matrix <span class="nw">\(W\in\mathbb{R}^{K\times D}\),</span> gradient <span class="nw">\(G_s\in\mathbb{R}^{K\times D}\).</span> The full-matrix statistic \(H_t=\sum_s\mathrm{vec}(G_s)\mathrm{vec}(G_s)^\top\) costs \(O(P^3)\) to invert, like the Fisher <span class="arr" title="derivation step">&rarr;</span> approximate it by a Kronecker product, as K-FAC does for <span class="nw">\(F\).</span></p>
+<p><strong>Two small accumulators.</strong></p>
+<div class="eq">$$L_t:=\sum_{s\le t}G_sG_s^\top\in\mathbb{R}^{K\times K}\ (\text{row / output-side second moment}),\qquad R_t:=\sum_{s\le t}G_s^\top G_s\in\mathbb{R}^{D\times D}\ (\text{column / input-side second moment}).$$</div>
+<ul>
+<li><span class="arr why" title="reason or intuition">&larr;</span> estimate only the row-space and column-space second moments <span class="nw">(\(O(K^2+D^2)\)</span> numbers) instead of the full \(P^2\) object, and rebuild a Kronecker product. Cost drops from \(O(P^3)\) to <span class="nw">\(O(K^3+D^3)\).</span></li>
+</ul>
+<p><strong>The bound and the exponent.</strong></p>
+<ul>
+<li>Shampoo’s matrix inequality: \(L_t^{1/2}\otimes R_t^{1/2}\succeq H_t\) (Loewner order). This is only an <em>upper bound</em>: the covariance of \(\mathrm{vec}(G)\) is exactly a Kronecker product only for matrix-normal gradients <span class="nw">\(G=AZB^\top\);</span> real gradients are not, so Shampoo is a method-of-moments heuristic (estimate two marginals, rebuild the whole), with a regret guarantee via the bound rather than via exactness. (Contrast K-FAC: exact under a structural condition.)</li>
+<li>Substitute the bound into the full-matrix update and use \((A\otimes B)^p=A^p\otimes B^p\) [<a class="tl" href="#sec-A6">A6</a>-5] with <span class="nw">\(p=-1/2\):</span>
+<div class="eq">$$H_t^{-1/2}\approx\big(L_t^{1/2}\otimes R_t^{1/2}\big)^{-1/2}=L_t^{-1/4}\otimes R_t^{-1/4}\quad\xrightarrow{[A6\text{-}4]}\quad\boxed{W_{t+1}=W_t-\eta\,L_t^{-1/4}G_tR_t^{-1/4}}.$$</div>
+<p><span class="arr why" title="reason or intuition">&larr;</span> the \(1/4\) is bookkeeping: one square root to build the bound, a second (inverse) square root from the Adagrad rule.</p></li>
+<li><strong>Why it under-preconditions relative to NPG.</strong> The target is \(F^{-1}\) (power <span class="nw">\(-1\)).</span> Shampoo delivers (a) an upper bound instead of the true second moment (a preconditioner closer to identity, i.e. more conservative) and (b) a total power of \(-1/4-1/4\) split across the two sides instead of <span class="nw">\(-1\).</span> Both weaken the correction; on a problem where the rotation must be <em>cancelled</em>, a weakened correction is not enough.</li>
+</ul>
+</div></details>
+      <details class="fold" id="sec-B4"><summary><span class="t"><span class="k">B4</span><span class="tt">Muon: steepest descent under the spectral norm is orthogonalization</span></span><span class="hint">background</span></summary>
+<div class="inner">
+<p><strong>Setup.</strong> Linearize \(J(W+\Delta W)\approx J(W)+\langle G,\Delta W\rangle\) with \(G:=\nabla_WJ\) and the Frobenius inner product \(\langle G,\Delta W\rangle=\mathrm{tr}(G^\top\Delta W)=\sum_{ij}G_{ij}\Delta W_{ij}\) (diagonal entry \((k,k)\) of \(G^\top\Delta W\) is <span class="nw">\(\sum_iG_{ik}\Delta W_{ik}\);</span> the trace sums over <span class="nw">\(k\);</span> this is the inner product of the flattened matrices). GD / Adam solve \(\max\langle G,\Delta W\rangle\) s.t. <span class="nw">\(\|\Delta W\|_F\le\epsilon\);</span> NPG / K-FAC replace the ball by a KL ball; Adagrad / Shampoo replace the objective by a regret bound. <strong>Muon keeps the matrix as a linear map</strong> (it will use the SVD of \(G\) itself; no outer product of flattened gradients appears).</p>
+<p><strong>Motivation.</strong> Update matrices of transformer layers under GD / Adam are empirically nearly low-rank with large condition number: a few singular directions carry almost all of the Frobenius energy, while rare input patterns (which may matter) are barely updated.</p>
+<p><strong>Three matrix norms</strong> (view the singular values \((\sigma_1,\dots,\sigma_r)\) as a vector):</p>
+<div class="table-wrap"><div class="table-scroll"><table class="data compact">
+<thead><tr>
+<th>norm</th>
+<th>definition</th>
+<th>\(\ell_p\) of the singular values</th>
+</tr></thead><tbody>
+<tr><th>Frobenius</th><td>\(\sqrt{\sum_{ij}M_{ij}^2}=\sqrt{\mathrm{tr}(M^\top M)}=\sqrt{\sum_i\sigma_i^2}\)</td><td>\(\ell_2\)</td></tr>
+<tr><th>spectral</th><td>\(\sigma_{\max}\) (largest stretch of any unit input)</td><td>\(\ell_\infty\)</td></tr>
+<tr><th>nuclear</th><td>\(\sum_i\sigma_i\)</td><td>\(\ell_1\)</td></tr>
+</tbody></table></div></div>
+<ul>
+<li>A Frobenius ball bounds the <em>total</em> energy \(\sum\sigma_i^2\) and allows it to concentrate in one direction; a spectral ball caps <em>every</em> direction at <span class="nw">\(\epsilon\):</span> a more uniform, more conservative trust region.</li>
+</ul>
+<p><strong>Solve</strong> \(\max_{\Delta W}\mathrm{tr}(G^\top\Delta W)\) s.t. <span class="nw">\(\|\Delta W\|_2\le\epsilon\).</span></p>
+<ul>
+<li>Vector case: \(\max_{\|v\|\le\epsilon}u^\top v\) is attained by \(v\parallel u\) with \(\|v\|=\epsilon\) (Cauchy–Schwarz equality).</li>
+<li>Matrix case, <strong>von Neumann trace inequality:</strong> <span class="nw">\(\mathrm{tr}(A^\top B)\le\sum_i\sigma_i(A)\sigma_i(B)\),</span> with equality iff \(A\) and \(B\) share singular vectors <span class="arr why" title="reason or intuition">&larr;</span> a generalized Cauchy–Schwarz: the inner product of two matrices is bounded by the dot product of their singular-value vectors, and equality requires “aligned directions”.</li>
+<li>With <span class="nw">\(G=U\Sigma V^\top\):</span> (a) equality requires \(\Delta W\) to share <span class="nw">\(U,V\);</span> (b) since \(\sigma_i(G)\ge0\) and each <span class="nw">\(\sigma_i(\Delta W)\le\epsilon\),</span> the sum \(\sum_i\sigma_i(G)\sigma_i(\Delta W)\) is maximized by setting <em>every</em> <span class="nw">\(\sigma_i(\Delta W)=\epsilon\),</span> giving the value \(\epsilon\sum_i\sigma_i(G)=\epsilon\|G\|_*\) (no Lagrangian needed; the optimum is visible).</li>
+<li><span class="arr" title="derivation step">&rarr;</span> \(\boxed{\Delta W^\star=\epsilon\,UV^\top}\) (compare GD: <span class="nw">\(\Delta W\propto U\Sigma V^\top\);</span> Muon replaces \(\Sigma\) by <span class="nw">\(\epsilon I\)).</span></li>
+</ul>
+<p><strong>Orthogonalization = polar factor = whitening.</strong></p>
+<ul>
+<li>Polar decomposition \(M=QP\) with \(Q\) (semi-)orthogonal and <span class="nw">\(P\succeq0\):</span> “a pure stretch followed by a pure rotation”. From the SVD, <span class="nw">\(M=U\Sigma V^\top=(UV^\top)(V\Sigma V^\top)\),</span> so \(Q=UV^\top\) is the SVD with all singular values set to one, and it is the closest (semi-)orthogonal matrix to \(M\) in Frobenius norm <span class="arr" title="derivation step">&rarr;</span> Muon’s update <em>is</em> \(\mathrm{polar}(G)\) (“set all singular values of the momentum to one”, computed by Newton–Schulz iterations rather than an explicit SVD).</li>
+<li>Equivalent whitening form: \(G(G^\top G)^{-1/2}=U\Sigma V^\top\,(V\Sigma^{-1}V^\top)=UV^\top\) <span class="arr why" title="reason or intuition">&larr;</span> multiply by the inverse square root of the column covariance <span class="nw">\(G^\top G\):</span> the singular values of \(G\) are the square roots of the eigenvalues of \(G^\top G\) (or <span class="nw">\(GG^\top\)),</span> always non-negative; direction information lives in <span class="nw">\(U,V\),</span> magnitude in <span class="nw">\(\Sigma\).</span></li>
+<li><strong>Intuition (“democratized update”).</strong> Keep the <em>directions</em> of \(G\) (which response patterns are active), erase its <em>magnitudes</em>: every active direction receives the same quota <span class="nw">\(\epsilon\),</span> forcing simultaneous exploration of all of them. In practice Muon orthogonalizes the momentum buffer \(M_t=\gamma M_{t-1}+G_t\) (temporal noise averaged first, then spatially equalized).</li>
+</ul>
+<div class="table-wrap"><div class="table-scroll"><table class="data compact">
+<thead><tr>
+<th></th>
+<th>Adagrad (whitening over <em>time</em>)</th>
+<th>Muon (whitening over <em>space</em>)</th>
+</tr></thead><tbody>
+<tr><th>object</th><td>gradient vectors \(g_1,\dots,g_t\)</td><td>rows / columns of the current \(G_t\)</td></tr>
+<tr><th>covariance</th><td>\(H_t=\sum_sg_sg_s^\top\)</td><td>\(C_t=G_t^\top G_t\)</td></tr>
+<tr><th>whitener</th><td>\(H_t^{-1/2}\)</td><td>\(C_t^{-1/2}\)</td></tr>
+<tr><th>update</th><td>\(-\eta H_t^{-1/2}g_t\)</td><td>\(-\eta G_tC_t^{-1/2}=-\eta UV^\top\)</td></tr>
+<tr><th>meaning</th><td>flatten the long-run elliptical valley into a bowl</td><td>flatten the current step’s skewed singular spectrum so all active directions move equally</td></tr>
+</tbody></table></div></div>
+<ul>
+<li><strong>When does Muon coincide with NPG?</strong> Only when equalizing the gradient’s own singular values happens to invert the Fisher, i.e. when \(F\) is approximately isotropic on the gradient’s singular subspace. Muon has no access to \(F\) and no mechanism to <em>amplify</em> a direction that \(F\) suppressed and the gradient therefore barely contains [<a class="tl" href="#sec-I-7">I.7</a>, <a class="tl" href="#sec-II-2">II.2</a>].</li>
+</ul>
+</div></details>
+      <details class="fold" id="sec-I-6-2"><summary><span class="t"><span class="k">I.6.2</span><span class="tt">Reference Whitening: freeze the geometry at <span class="nw">\(\pi_{\rm ref}\),</span> then change coordinates once</span></span><span class="hint">my notes</span></summary>
+<div class="inner">
+<ul>
+<li>Let \(F_0:=F(\theta_{\rm ref})\) and define whitened coordinates <span class="nw">\(u:=F_0^{1/2}(\theta-\theta_{\rm ref})\),</span> i.e. <span class="nw">\(\theta(u)=\theta_{\rm ref}+F_0^{-1/2}u\).</span></li>
+<li><strong>KL becomes Euclidean:</strong> \(D_{\rm KL}(\pi_{\theta_{\rm ref}}\|\pi_{\theta_{\rm ref}+\Delta\theta})\approx\tfrac12\Delta\theta^\top F_0\Delta\theta=\tfrac12u^\top F_0^{-1/2}F_0F_0^{-1/2}u=\tfrac12\|u\|_2^2\) <span class="arr why" title="reason or intuition">&larr;</span> in \(u\)-space, steps of equal Euclidean length change the distribution equally (the \(F_0\)-ellipsoid of the KL level set becomes a sphere). This is the general whitening picture of [<a class="tl" href="#sec-A4">A4</a>] with the metric frozen at \(\theta_{\rm ref}\) and <em>never updated</em>.</li>
+<li><strong>Whitened gradient:</strong> for <span class="nw">\(\tilde J(u):=J(\theta(u))\),</span> \(\tilde g=\nabla_u\tilde J=(\partial\theta/\partial u)^\top g=F_0^{-1/2}g\).</li>
+<li><strong>Plain gradient ascent in \(u\)-space is NPG in \(\theta\)-space:</strong> \(\Delta u=\eta\tilde g\) mapped back by the inverse transform gives \(\Delta\theta=F_0^{-1/2}\Delta u=\eta F_0^{-1/2}F_0^{-1/2}g=\eta F_0^{-1}g\) = RW-NPG. In this bandit, \(g=\Sigma_tz_t\) so at \(t=0\) the whitened gradient is <span class="nw">\(\tilde g=F_0^{-1/2}F_0z_0=F_0^{1/2}z_0\),</span> the whitened displacement to the optimum itself (one-step exactness, as for NPG).</li>
+<li><strong>The RW-(method) template:</strong>
+<div class="eq">$$\Delta\theta=\underbrace{F_0^{-1/2}}_{\text{map back}}\circ\underbrace{\big[\text{sign}\ /\ \text{EMA}\ /\ \text{polar}\big]}_{\text{Euclidean-only operation}}\circ\underbrace{F_0^{-1/2}g}_{\text{whiten}},\qquad\text{e.g. RW-SignPG: }\Delta\theta=\eta F_0^{-1/2}\,\mathrm{sign}(F_0^{-1/2}g).$$</div>
+<p><span class="arr why" title="reason or intuition">&larr;</span> the point: operations that silently assume “Euclidean distance in parameter space = distance in distribution space” (sign, EMA-normalization, orthogonalization, plain GD) become <em>legal</em> again inside \(u\)-space, because there the assumption is true (at least near <span class="nw">\(\theta_{\rm ref}\)).</span></p></li>
+<li>Cost: one \(O(P^3)\) eigendecomposition of <span class="nw">\(F_0\),</span> then \(O(P^2)\) per step. Compared to K-FAC it makes <em>no structural assumption</em> (uses the exact <span class="nw">\(F_0\));</span> compared to NPG it never recomputes the Fisher, so its only error is <em>staleness</em>: \(F(\theta_t)\neq F_0\) once \(\theta_t\) drifts.</li>
+</ul>
+</div></details>
+      <details class="fold" id="sec-I-6-3"><summary><span class="t"><span class="k">I.6.3</span><span class="tt">OnlineNewton (for completeness)</span></span><span class="hint">my notes</span></summary>
+<div class="inner">
+<p><span class="nw">\(H_t=F_0+\sum_{s&lt;t}g_sg_s^\top\),</span> updated with Sherman–Morrison rank-one updates, and <span class="nw">\(\Delta\theta=\eta H_t^{-1}g_t\).</span> The accumulator is the full-matrix Adagrad statistic [<a class="tl" href="#sec-B2">B2</a>] used as a true inverse preconditioner (power \(-1\) instead of <span class="nw">\(-1/2\)),</span> initialized at the exact <span class="nw">\(F_0\).</span> It makes no structural assumption and its estimate improves with data, but the step has no magnitude cap.</p>
+</div></details>
+    </div>
+
+    <h2 id="cases"><span class="no">06</span>Reading the hard cases</h2>
+    <p>Once it is clear what each optimizer assumes, the hard cases in the write-up <a class="cite" href="#ref-2">[2]</a> explain themselves. There are five settings, and each one changes exactly one thing relative to the one before it, so a change in outcome can be attributed to a single assumption (note <a class="tl" href="#sec-II-0">II.0</a>). For every setting I derived from the sections above what each optimizer should do, and then compared. Figure 7 collects the outcomes, with my reading of each one.</p>
+
+    <figure class="fig-block wide" id="fig-map">
+      <div class="fig-title">Figure 7 &middot; Five settings, each taking away one assumption</div>
+      <div class="fig-sub">Pick a cell to see why the method gets through or gets stuck. &ldquo;RW&rdquo; is reference whitening.</div>
+      <div class="schema geo" id="geo-map">
+        <div class="table-scroll">
+          <table class="data hcmap">
+            <thead><tr><th scope="col"><span class="sr">Method</span></th><th scope="col" data-name="Setting 1"><span class="hc-no">1</span><span class="hc-t">The reference favors a decoy<small>one context</small></span></th><th scope="col" data-name="Setting 2"><span class="hc-no">2</span><span class="hc-t">Matrix parameters<small>same trap in every context</small></span></th><th scope="col" data-name="Setting 3"><span class="hc-no">3</span><span class="hc-t">Contexts differ<small>a different trap in each</small></span></th><th scope="col" data-name="Setting 4"><span class="hc-no">4</span><span class="hc-t">Coverage shrinks<small>less and less mass on the best arm</small></span></th><th scope="col" data-name="Setting 5"><span class="hc-no">5</span><span class="hc-t">The start moves away<small>the frozen geometry is stale</small></span></th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Plain gradient</th><td><button type="button" class="hc" data-s="no" aria-label="Plain gradient, Setting 1: trapped. Show why." data-why="The gradient weighs each arm by its mass, so the decoy is pushed twice as hard. Its mass grows, and the best arm’s share of the gradient dies out."><i class="no"></i></button></td><td><button type="button" class="hc" data-s="no" aria-label="Plain gradient, Setting 2: trapped. Show why." data-why="Each context is a copy of the first setting, and each one collapses onto its decoy."><i class="no"></i></button></td><td><button type="button" class="hc" data-s="no" aria-label="Plain gradient, Setting 3: trapped. Show why." data-why="Which arm is the decoy makes no difference to plain gradient. Every context collapses on its own."><i class="no"></i></button></td><td><button type="button" class="hc" data-s="no" aria-label="Plain gradient, Setting 4: trapped. Show why." data-why="The trap is structural. Its regret is set by the decoy, and worse conditioning does not move it."><i class="no"></i></button></td><td></td></tr>
+              <tr><th scope="row">SignPG</th><td></td><td><button type="button" class="hc" data-s="half" aria-label="SignPG, Setting 2: only under a condition. Show why." data-why="A sign erases magnitudes, so the reference’s favoritism cannot enter. That works only near U = I, where the Fisher is diagonal in the coordinates the sign acts on."><i class="half"></i></button></td><td><button type="button" class="hc" data-s="half" aria-label="SignPG, Setting 3: only under a condition. Show why." data-why="The same condition as in Setting 2: it escapes only when the features line up with the coordinates."><i class="half"></i></button></td><td><button type="button" class="hc" data-s="no" aria-label="SignPG, Setting 4: trapped. Show why." data-why="Trapped within the shorter training budget of this setting."><i class="no"></i></button></td><td></td></tr>
+              <tr><th scope="row">Adam</th><td></td><td><button type="button" class="hc" data-s="half" aria-label="Adam, Setting 2: only under a condition. Show why." data-why="With steady gradients Adam behaves like a sign step, so it also escapes only near U = I."><i class="half"></i></button></td><td><button type="button" class="hc" data-s="half" aria-label="Adam, Setting 3: only under a condition. Show why." data-why="The same condition as in Setting 2: it escapes only when the features line up with the coordinates."><i class="half"></i></button></td><td><button type="button" class="hc" data-s="half" aria-label="Adam, Setting 4: only under a condition. Show why." data-why="It escapes and then stops at a small floor. Once the gradient falls below the ε in its denominator, the update is plain gradient descent again."><i class="half"></i></button></td><td></td></tr>
+              <tr><th scope="row">Muon, Shampoo</th><td></td><td><button type="button" class="hc" data-s="no" aria-label="Muon, Shampoo, Setting 2: trapped. Show why." data-why="Both work with the singular directions of the gradient. The best arm’s direction has already been suppressed there, and neither update can bring it back."><i class="no"></i></button></td><td><button type="button" class="hc" data-s="no" aria-label="Muon, Shampoo, Setting 3: trapped. Show why." data-why="The same reason as in Setting 2, now once per context."><i class="no"></i></button></td><td><button type="button" class="hc" data-s="no" aria-label="Muon, Shampoo, Setting 4: trapped. Show why." data-why="Lower coverage only suppresses the best arm’s direction further."><i class="no"></i></button></td><td></td></tr>
+              <tr><th scope="row">K-FAC</th><td></td><td><button type="button" class="hc" data-s="ok" aria-label="K-FAC, Setting 2: reaches the optimum. Show why." data-why="All contexts share one output covariance, so a single Kronecker product is the exact Fisher. This is the positive control."><i class="ok"></i></button></td><td><button type="button" class="hc" data-s="no" data-first aria-label="K-FAC, Setting 3: trapped. Show why." data-why="The output covariance now depends on the context. Its average is wrong for each of them, in exactly the directions that decide the escape."><i class="no"></i></button></td><td><button type="button" class="hc" data-s="no" aria-label="K-FAC, Setting 4: trapped. Show why." data-why="The error is structural: the average over contexts stays wrong at every level of coverage."><i class="no"></i></button></td><td></td></tr>
+              <tr><th scope="row">Natural gradient</th><td><button type="button" class="hc" data-s="ok" aria-label="Natural gradient, Setting 1: reaches the optimum. Show why." data-why="The inverse Fisher cancels the covariance. At step size 1/β a single update lands on the optimum."><i class="ok"></i></button></td><td><button type="button" class="hc" data-s="ok" aria-label="Natural gradient, Setting 2: reaches the optimum. Show why." data-why="It assumes nothing about the structure, so there is nothing to break."><i class="ok"></i></button></td><td><button type="button" class="hc" data-s="ok" aria-label="Natural gradient, Setting 3: reaches the optimum. Show why." data-why="It assumes nothing about the structure, so there is nothing to break."><i class="ok"></i></button></td><td></td><td></td></tr>
+              <tr class="cut"><th scope="row">RW-NPG</th><td><button type="button" class="hc" data-s="ok" aria-label="RW-NPG, Setting 1: reaches the optimum. Show why." data-why="At the reference the frozen Fisher is the current one, so the first step is the natural gradient step."><i class="ok"></i></button></td><td><button type="button" class="hc" data-s="ok" aria-label="RW-NPG, Setting 2: reaches the optimum. Show why." data-why="At the reference the frozen Fisher is the current one, so the first step is the natural gradient step."><i class="ok"></i></button></td><td><button type="button" class="hc" data-s="ok" aria-label="RW-NPG, Setting 3: reaches the optimum. Show why." data-why="The frozen Fisher needs no Kronecker structure, so contexts that differ do not hurt it."><i class="ok"></i></button></td><td><button type="button" class="hc" data-s="ok" aria-label="RW-NPG, Setting 4: reaches the optimum. Show why." data-why="One calibrated Newton step from the reference, however badly conditioned the Fisher is."><i class="ok"></i></button></td><td><button type="button" class="hc" data-s="half" aria-label="RW-NPG, Setting 5: only under a condition. Show why." data-why="Good while the reference is fresh. The step has no cap, so a large shift is amplified along the best arm’s direction and throws some runs into the decoy’s basin."><i class="half"></i></button></td></tr>
+              <tr><th scope="row">RW-Muon</th><td></td><td></td><td><button type="button" class="hc" data-s="no" aria-label="RW-Muon, Setting 3: trapped. Show why." data-why="Whitening puts the useful information into the magnitudes, and the polar factor erases them."><i class="no"></i></button></td><td><button type="button" class="hc" data-s="no" aria-label="RW-Muon, Setting 4: trapped. Show why." data-why="The same reason as in Setting 3: the magnitudes that whitening restored are thrown away."><i class="no"></i></button></td><td><button type="button" class="hc" data-s="half" aria-label="RW-Muon, Setting 5: only under a condition. Show why." data-why="It depends on the seed. The polar factor jumps when singular values come close to each other."><i class="half"></i></button></td></tr>
+              <tr><th scope="row">RW-Adam</th><td></td><td></td><td><button type="button" class="hc" data-s="half" aria-label="RW-Adam, Setting 3: only under a condition. Show why." data-why="The moving average keeps a memory for each coordinate. For most U it locks onto one context and leaves that one stuck."><i class="half"></i></button></td><td><button type="button" class="hc" data-s="ok" aria-label="RW-Adam, Setting 4: reaches the optimum. Show why." data-why="The features line up with the coordinates here, and every context escapes."><i class="ok"></i></button></td><td><button type="button" class="hc" data-s="ok" aria-label="RW-Adam, Setting 5: reaches the optimum. Show why." data-why="The step is capped in whitened coordinates, so a wrong direction is corrected at the next update."><i class="ok"></i></button></td></tr>
+              <tr><th scope="row">RW-SignPG</th><td></td><td></td><td><button type="button" class="hc" data-s="ok" aria-label="RW-SignPG, Setting 3: reaches the optimum. Show why." data-why="Whitening removes the rotation, and a sign has no memory that could lock onto one direction. It escapes for every U."><i class="ok"></i></button></td><td><button type="button" class="hc" data-s="ok" aria-label="RW-SignPG, Setting 4: reaches the optimum. Show why." data-why="The floor that was predicted cancels: the steps look large in the raw coordinates, and the curvature is small in exactly that direction."><i class="ok"></i></button></td><td><button type="button" class="hc" data-s="ok" aria-label="RW-SignPG, Setting 5: reaches the optimum. Show why." data-why="Each whitened coordinate moves by at most η, so a stale geometry can only do bounded damage."><i class="ok"></i></button></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <ol class="hc-names" aria-hidden="true"><li><b>1</b>The reference favors a decoy: one context</li><li><b>2</b>Matrix parameters: same trap in every context</li><li><b>3</b>Contexts differ: a different trap in each</li><li><b>4</b>Coverage shrinks: less and less mass on the best arm</li><li><b>5</b>The start moves away: the frozen geometry is stale</li></ol>
+        <div class="hc-key"><span><i class="ok"></i>reaches the optimum</span><span><i class="half"></i>only under a condition</span><span><i class="no"></i>trapped</span></div>
+        <div class="hc-say" aria-live="polite"><p class="hc-who"></p><p class="hc-why"></p></div>
+      </div>
+      <figcaption>Outcomes from the write-up <a class="cite" href="#ref-2">[2]</a>. An empty cell means that the method is not part of that setting.</figcaption>
+    </figure>
+
+    <h3 id="control">A positive control, then its counterexample</h3>
+    <p>In Setting 2 the same arm is the decoy in every context. For any fixed \(W\) the per-context policies are then identical, \(\Sigma^Y(x)\) is one matrix for all <span class="nw">\(x\),</span> and K-FAC&rsquo;s single Kronecker product is exact. It matches the natural gradient to machine precision.</p>
+    <p>Setting 3 shifts the optimum and the decoy cyclically from context to context. The per-context distributions keep the same shape, but the coordinate that carries the large mass moves with <span class="nw">\(x\),</span> so \(\Sigma^Y(x)\) now depends on <span class="nw">\(x\).</span> Averaging it over contexts gives a preconditioner that is wrong for each of them, and wrong in exactly the directions that decide the escape. K-FAC lands on the plain gradient&rsquo;s plateau. Setting 2 had already shown that the pipeline is correct when the assumption holds, so the failure in Setting 3 can be attributed to the assumption.</p>
+
+    <h3 id="floor">The floor that was predicted and did not appear</h3>
+    <p>Setting 4 was designed to break the best method of Setting 3. In whitened coordinates a sign step has a fixed size \(\eta\) and never shrinks as the target gets closer. Mapping it back multiplies it by <span class="nw">\(F_0^{-1/2}\),</span> whose norm is <span class="nw">\(K\),</span> the number of arms, in the optimum direction. One therefore expects a jitter of size \(\eta K\) around the optimum, and a regret floor that grows with <span class="nw">\(K\).</span> No such floor appears.</p>
+    <p>To see why, I redid the argument in one consistent notation (note <a class="tl" href="#sec-II-4">II.4</a>). Let \(u_t=F_0^{1/2}(\theta_t-\theta_{\mathrm{opt}})\) be the whitened error. The identity of Section 2 gives the whitened gradient \(\tilde g_t=F_0^{-1/2}g_t=-\beta\,M_t\,u_t\) with <span class="nw">\(M_t=F_0^{-1/2}F_tF_0^{-1/2}\).</span> This \(M_t\) stays close to the identity as long as the Fisher changes by a similar factor in every direction, however badly conditioned \(F_0\) is. The whitened iteration is then <span class="nw">\(u_{t+1}\approx u_t-\eta\,\mathrm{sign}(u_t)\),</span> which shrinks every coordinate of the error by \(\eta\) per step until it oscillates within <span class="nw">\(\pm\eta\).</span> Mapped back, the error in the optimum direction really is of size <span class="nw">\(\eta K\).</span> But regret is a KL divergence, locally \(\tfrac12\Delta\theta^\top F_0\,\Delta\theta=\tfrac12\lVert u_t\rVert^2\), and the curvature in that direction is <span class="nw">\(1/K^2\):</span></p>
+    <div class="eq">$$(\eta K)^2\cdot\frac{1}{K^2}=\eta^2.$$</div>
+    <p>The two factors cancel. A good preconditioner makes a step the right size in the metric the objective cares about, even when the step looks large in the raw coordinates. This failed prediction taught me the most, because it forced the analysis that shows what preconditioning actually buys.</p>
+
+    <h3 id="magnitude">Keeping the magnitude costs robustness</h3>
+    <p>Up to Setting 4 every run starts at <span class="nw">\(\theta_{\mathrm{ref}}\),</span> where \(F_0\) is the correct local metric. Setting 5 starts at <span class="nw">\(\theta_{\mathrm{ref}}+\sigma\xi\),</span> which makes the frozen metric stale from the first step. Methods whose step is capped in the whitened basis (RW-SignPG, RW-Adam) stay robust: however wrong the whitened gradient is, each coordinate moves by at most <span class="nw">\(\eta\),</span> and the next step starts from a fresh gradient.</p>
+    <p>Methods that keep the magnitude split into good and bad runs as the shift grows. At the reference, the amplification \(1/\lambda_i\) applied by \(F_0^{-1}\) exactly undoes the suppression \(\lambda_i\) applied by <span class="nw">\(F_0\).</span> Away from it, <span class="nw">\(F_0^{-1}F(\theta_0)\neq I\),</span> and the part that fails to cancel is amplified most in the small-eigenvalue directions, which are the optimum directions. A run either stays inside the basin and converges to machine precision, or overshoots into the decoy basin of one context and stays there.</p>
+    <div class="folds">
+      <p class="folds-label">Notes for this section</p>
+      <details class="fold" id="sec-II-0"><summary><span class="t"><span class="k">II.0</span><span class="tt">The experimental design as a map</span></span><span class="hint">hard cases</span></summary>
+<div class="inner">
+<p>Design principle: <strong>each setting changes exactly one thing relative to the previous one</strong>, so a change in outcome can be attributed to a single structural assumption.</p>
+<div class="table-wrap"><div class="table-scroll"><table class="data compact">
+<thead><tr>
+<th>Setting</th>
+<th>the one change</th>
+<th>question asked</th>
+<th>answer</th>
+</tr></thead><tbody>
+<tr><th>Setup (§1)</th><td>–</td><td>derive <span class="nw">\(\nabla J_\beta=\Sigma_tz_t\);</span> name rotation / collapse</td><td>shared theoretical skeleton (Part I)</td></tr>
+<tr><th><strong>1</strong> vector bandit</th><td>simplest case: single context</td><td>does “reference favors the decoy <span class="arr" title="derivation step">&rarr;</span> positive-feedback collapse” exist at all?</td><td>KL-PG trapped; NPG / RW-NPG exact in one step</td></tr>
+<tr><th><strong>2</strong> matrix, homogeneous</th><td>parameter becomes a matrix, \(D\) contexts, but <em>same</em> opt/decoy arm everywhere</td><td>positive control: with K-FAC’s Kronecker assumption <em>true</em>, who escapes?</td><td>K-FAC = NPG; KL-PG / Muon / Shampoo trapped; SignPG / Adam only at \(U\to I\)</td></tr>
+<tr><th><strong>3</strong> matrix, heterogeneous</th><td>opt/decoy arm now differs per context</td><td>is K-FAC’s success in Setting 2 general?</td><td>no: K-FAC / EKFAC collapse to KL-PG; RW-SignPG escapes for every \(U\)</td></tr>
+<tr><th><strong>4</strong> coverage scaling</th><td>fix Setting 3, sweep \(K\) (hence <span class="nw">\(\kappa_F\)),</span> start exactly at \(\theta_{\rm ref}\)</td><td>does the <em>conditioning</em> break the escapers (no staleness involved)?</td><td>trapped methods unchanged (trap is structural); all RW methods survive; predicted \(\eta\sqrt{\kappa_F}\) floor absent</td></tr>
+<tr><th><strong>5</strong> reference shift</th><td>fix <span class="nw">\(K\),</span> start at \(\theta_{\rm ref}+\sigma\xi\)</td><td>does <em>staleness</em> of \(F_0\) break the escapers?</td><td>capped methods (RW-SignPG, RW-Adam) robust; uncapped (RW-NPG, OnlineNewton) bimodal then fail; RW-Muon pathological</td></tr>
+<tr><th>scalability table</th><td>third, independent axis: cost</td><td>can the winners run at LLM scale?</td><td>RW methods need \(O(P^3)\) once, too much as written</td></tr>
+</tbody></table></div></div>
+<p><span class="arr why" title="reason or intuition">&larr;</span> three independent lines: Settings 1→2→3 test <em>structure</em> (is the approximation of \(F\) exact in the relevant geometry), Settings 4 and 5 test <em>numerics and staleness</em> (given the right structure, is it stable), the table tests <em>cost</em>. A method can pass one line and fail another (RW-NPG: right structure, stable at <span class="nw">\(\sigma=0\),</span> breaks under drift, unaffordable), which is why there is no universal winner, only a winner per line.</p>
+</div></details>
+      <details class="fold" id="sec-II-1"><summary><span class="t"><span class="k">II.1</span><span class="tt">Setting 1: vector \(K\)-arm bandit with rotated features</span></span><span class="hint">hard cases</span></summary>
+<div class="inner">
+<p><strong>Construction.</strong> Rewards <span class="nw">\((1,\,1-2\varepsilon,\,0,\dots,0)\):</span> arm 0 optimal, arm 1 a small-gap decoy. \(\pi_{\rm ref}\) puts \(1/6\) on the optimum and \(1/3\) on the decoy. \(\phi(y)=U^\top e_y\) swept.</p>
+<ul>
+<li><strong>Why the gap \(2\varepsilon\) is tiny.</strong> If the reward gap were large, the reward signal alone would separate the arms and the trap would never show; a tiny gap isolates the variable under test: <em>the trap comes entirely from the reference’s favoritism</em>.</li>
+<li><strong>Why the decoy gets \(2\times\) the mass.</strong> This is the mechanism: the reference’s prior is what turns into a gradient bias.</li>
+</ul>
+<p><strong>Worked example (why KL-PG cannot escape).</strong></p>
+<ul>
+<li>At <span class="nw">\(\theta_0=\theta_{\rm ref}\):</span> \(z_0=\theta^\star=(1,1-2\varepsilon,0,\dots)\) (the \(-\beta(\theta_0-\theta_{\rm ref})\) term is zero) and \(\mathrm{diag}(\Sigma_0)\approx\pi_{\rm ref}\) (<a class="tl" href="#sec-I-2">I.2</a>: variance \(p(1-p)\approx p\) for small <span class="nw">\(p\);</span> with four arms, <span class="nw">\(\mathrm{diag}(\Sigma_0)\approx(1/6,1/3,1/12,1/12)\)).</span></li>
+<li>First step \(\propto\Sigma_0z_0\propto\big(\tfrac16\cdot1,\ \tfrac13(1-2\varepsilon),\ 0,\ 0\big)\) <span class="arr" title="derivation step">&rarr;</span> decoy coordinate / optimum coordinate <span class="nw">\(\approx2\).</span></li>
+<li><span class="arr why" title="reason or intuition">&larr;</span> <strong>the insight:</strong> two arms with almost identical reward receive a \(2:1\) push purely because the reference favored one of them; the direction \(z_0\) was almost right <span class="nw">(\(1\)</span> vs <span class="nw">\(1-2\varepsilon\)),</span> \(\Sigma_0\) rotated it toward the decoy.</li>
+<li><strong>Why this is a trap.</strong> Moving toward the decoy raises <span class="nw">\(\pi_t(\mathrm{dec})\),</span> which raises \((\Sigma_t)_{\rm dec,dec}\approx\pi_t(\mathrm{dec})\) and shrinks \((\Sigma_t)_{\rm opt,opt}\approx\pi_t(\mathrm{opt})\) <span class="arr" title="derivation step">&rarr;</span> the next step favors the decoy even more (positive feedback), until \(\pi_t\to\delta_{\rm dec}\) and <span class="nw">\(\Sigma_t\to0\):</span> the collapse mode of <a class="tl" href="#sec-I-3">I.3</a>. Contrast with ill-conditioning in ordinary GD (zig-zag, slow but steady): here the “exploration mass” that carries the gradient signal for the optimum is driven to zero, an <em>absorbing</em> state within any practical horizon [<a class="tl" href="#sec-B6">B6</a>: escape time <span class="nw">\(\propto1/\pi_t(\mathrm{opt})\)].</span></li>
+<li><strong>NPG / RW-NPG.</strong> \(\Sigma_0^{-1}\) removes the factor exactly, leaving \(z_0\) (optimum coordinate \(1\) vs decoy <span class="nw">\(1-2\varepsilon\):</span> the right ordering); with \(\eta=1/\beta\) one step reaches \(\theta_{\rm opt}\) [<a class="tl" href="#sec-I-4">I.4</a>].</li>
+</ul>
+<p><strong>Result.</strong> KL-PG plateaus at the trap regret <span class="nw">\(\approx6\times10^{-2}\);</span> NPG and RW-NPG reach machine precision in one step (both use \(M_t=\Sigma_0^{-1}\) here). K-FAC, Shampoo, Muon need matrix-shaped parameters and have nothing to do in a vector bandit, which is why Setting 2 lifts the same trap into a matrix.</p>
+</div></details>
+      <details class="fold" id="sec-II-2"><summary><span class="t"><span class="k">II.2</span><span class="tt">Setting 2: matrix bandit, homogeneous trap</span></span><span class="hint">hard cases</span></summary>
+<div class="inner">
+<p><strong>Construction.</strong> \(W\in\mathbb{R}^{32\times8}\) <span class="nw">(\(K=32\)</span> arms, \(D=8\) contexts, <span class="nw">\(P=256\)),</span> output features one-hot, <span class="nw">\(\phi(x_i)=U_{i,:}\).</span> In <em>every</em> context: opt = arm 0 with <span class="nw">\(\pi_{\rm ref}(\mathrm{opt})=1/K^2=1/1024\),</span> decoy = arm 1 with \(\pi_{\rm ref}(\mathrm{dec})=0.5\) (favoritism pushed to <span class="nw">\(512\times\)).</span> <span class="nw">\(T=2000\).</span></p>
+<p><strong>Fisher condition number <span class="nw">\(\kappa_F\approx K^2/2\approx512\).</span></strong></p>
+<ul>
+<li>At one-hot output features \(\Sigma^Y(x)=\mathrm{diag}(\pi)-\pi\pi^\top\) is numerically almost diagonal (<a class="tl" href="#sec-I-2">I.2</a>: all off-diagonals are products of at most one large and one tiny probability) <span class="arr" title="derivation step">&rarr;</span> eigenvalues \(\approx\) diagonal entries \(\approx\pi_i(1-\pi_i)\) <span class="arr" title="derivation step">&rarr;</span> \(\lambda_{\max}\approx0.5\cdot0.5\) (<span class="nw">“\(\sim1/2\)”</span> in order of magnitude, decoy direction), \(\lambda_{\min}\approx1/K^2\) (optimum direction) <span class="arr" title="derivation step">&rarr;</span> <span class="nw">\(\kappa_F\approx K^2/2\).</span></li>
+<li><span class="arr why" title="reason or intuition">&larr;</span> what \(\kappa_F\) measures here: since \(\nabla J_\beta=\Sigma_tz_t\) with \(\Sigma_t\) nearly diagonal, each coordinate of \(z_t\) is <em>scaled</em> by the corresponding eigenvalue. \(\kappa_F\) is therefore the ratio between the raw gradient strength of the decoy direction and of the optimum direction: the larger it is, the more brutally any method that does <em>not</em> compensate (gradient basis, spectral basis) is misled, and the larger the compensation factor that Fisher-basis methods must apply (which, in Setting 5, is what amplifies any mismatch of the anchor <span class="nw">\(F_0\)).</span></li>
+<li><strong>Why so large: a horizon argument.</strong> For a quadratic model <span class="nw">\(f=\tfrac12x^\top Ax-b^\top x\),</span> GD with the stable step \(\alpha=1/\lambda_{\max}\) contracts the error in eigendirection \(i\) by \((1-\lambda_i/\lambda_{\max})\) per step, so the slowest direction converges like \((1-1/\kappa)^t\) [<a class="tl" href="#sec-A4">A4</a>]. With \(\kappa=10\) and \(T=2000\) the residual \((0.9)^{2000}\) is astronomically small: KL-PG would finish within the horizon and the trap would be invisible empirically though present in theory. With \(\kappa_F\gg T\) the collapse is effectively irreversible inside the budget.
+<ul>
+<li>(Resolving the apparent contradiction with Setting 1, where KL-PG <em>plateaus</em>: softmax never assigns exactly zero mass, so \(\Sigma_t\) is never exactly singular on the optimum coordinate and KL-PG does converge <em>asymptotically</em>; the “trap” is a transient whose length is governed by <span class="nw">\(1/\pi_t(\mathrm{opt})\),</span> i.e. exponentially long in the collapse depth [<a class="tl" href="#sec-B6">B6</a>]. The linear rate is a local statement near the optimum; the plateau is a statement about the horizon. Both are true; the design choice \(\kappa_F\gg T\) is what makes the plateau look like a fixed point.)</li>
+</ul></li>
+</ul>
+<p><strong>Per-optimizer predictions</strong> (each follows from <a class="tl" href="#sec-I-7">I.7</a> plus the Appendix):</p>
+<ul>
+<li><strong>KL-PG.</strong> No preconditioner; inherits the rotation of <a class="tl" href="#sec-I-3">I.3</a> <span class="arr" title="derivation step">&rarr;</span> collapses per context onto the decoy. Trap regret has the closed form \(J_\beta^\star-\big(1-2\varepsilon-\beta\log(1/\pi_{\rm ref}(\mathrm{dec}))\big)\approx6.13\times10^{-2}\) <span class="arr why" title="reason or intuition">&larr;</span> a deterministic-decoy policy earns reward \(1-2\varepsilon\) and pays KL \(\log(1/\pi_{\rm ref}(\mathrm{dec}))\) (KL of a point mass against <span class="nw">\(\pi_{\rm ref}\)).</span></li>
+<li><strong>SignPG.</strong> <span class="nw">\(\theta_{t+1}=\theta_t+\eta\,\mathrm{sign}(g_t)\):</span> per-coordinate magnitudes replaced by \(\pm\eta\) [<a class="tl" href="#sec-B5">B5</a>]. Equals NPG only if \(F\) is diagonal in the parameter basis <span class="arr" title="derivation step">&rarr;</span> at \(U=I\) exactly (Fisher nearly diagonal, <a class="tl" href="#sec-I-5">I.5</a>), rotated otherwise <span class="arr" title="derivation step">&rarr;</span> <em>escapes only at the high-coherence end</em>.
+<ul>
+<li>Why sign escapes at \(U=I\) at all: KL-PG’s failure in Setting 1 is a <em>magnitude</em> imbalance (the \(2\times\) push comes from mass, while the rewards are almost equal). Sign erases magnitude: both candidate directions get the same step as long as their signs are right, so the reference’s favoritism cannot enter. Robustness to magnitude imbalance (sign discards magnitude) and ability to handle rotation (per-coordinate operations must align with the problem’s natural axes) are two different properties; \(U=I\) satisfies both, any rotation kills the second.</li>
+</ul></li>
+<li><strong>Adam.</strong> <span class="nw">\(m_t/\sqrt{v_t+\epsilon}\);</span> with roughly stationary gradients <span class="nw">\(|g|/\sqrt{v}\approx1\),</span> so it behaves like sign [<a class="tl" href="#sec-B5">B5</a>] <span class="arr" title="derivation step">&rarr;</span> same prediction as SignPG: rotation-sensitive, escapes only at high coherence.</li>
+<li><strong>Muon.</strong> Replaces the momentum matrix by its polar factor \(\mathrm{polar}(M_t)=UV^\top\) (all singular values set to one) [<a class="tl" href="#sec-B4">B4</a>]. Approximates NPG only when \(F\) is isotropic in the gradient’s singular basis (<a class="tl" href="#sec-I-7">I.7</a>). Here \(\pi_{\rm ref}(\mathrm{opt})=1/K^2\) makes \(F\) extremely sharp: the optimum direction has eigenvalue <span class="nw">\(\sim1/K^2\),</span> so its component in \(G_t=\Sigma_tZ_t\) is already suppressed by \(\sim1/K^2\) <em>before</em> Muon sees it, and orthogonalization only equalizes the singular values that \(G_t\) has (which live mostly in the decoy / context directions); it has no mechanism to <em>find and amplify</em> a direction that the Fisher suppressed <span class="arr" title="derivation step">&rarr;</span> <em>trapped with KL-PG</em>.
+<ul>
+<li>(Concretely at \(U=I\) with a common <span class="nw">\(\Sigma^Y\):</span> \(G=\Sigma^YZ\) and <span class="nw">\(\mathrm{polar}(G)=\Sigma^YZ(Z^\top(\Sigma^Y)^2Z)^{-1/2}\),</span> a whitening of the \(D\)-dimensional <em>column</em> (context) space [<a class="tl" href="#sec-B4">B4</a>]; the left factor <span class="nw">\(\Sigma^Y\),</span> the rotation across <em>arms</em>, is untouched.)</li>
+</ul></li>
+<li><strong>Shampoo.</strong> <span class="nw">\(L_t^{-1/4}G_tR_t^{-1/4}\):</span> the Kronecker approximation of full-matrix Adagrad, itself an approximation of NPG [<a class="tl" href="#sec-B2">B2</a>, <a class="tl" href="#sec-B3">B3</a>]. Two systematic weakenings: (a) \(L^{1/2}\otimes R^{1/2}\) is only an <em>upper bound</em> on the accumulated second moment \(H_t\) (Loewner order), so the preconditioner is closer to identity than the truth; (b) the exponent is \(-1/4\) per side instead of the \(-1/2\) of full-matrix Adagrad (or the \(-1\) of NPG) <span class="arr" title="derivation step">&rarr;</span> systematically <em>under-preconditions</em>, cannot cancel the \(\Sigma_t\) rotation <span class="arr" title="derivation step">&rarr;</span> <em>predicted only marginally better than KL-PG</em>.</li>
+<li><strong>K-FAC.</strong> Homogeneous trap ⇒ in every context the same arm is opt and the same arm is decoy ⇒ for any fixed \(W\) the per-context distributions \(\pi_W(\cdot|x)\) are identical vectors (not just the same shape) ⇒ \(\Sigma^Y(x)\) is the same matrix for all \(x\) ⇒ the Kronecker approximation is <em>exact</em> (<a class="tl" href="#sec-I-6-1">I.6.1</a>) <span class="arr" title="derivation step">&rarr;</span> <em>matches NPG to machine precision</em>. This is the positive control: it shows the K-FAC pipeline is correct before Setting 3 asks whether the property is general.</li>
+<li><strong>NPG, RW-NPG.</strong> Exact Fisher (current, or frozen at \(\theta_{\rm ref}\) which is a good preconditioner in the realizable-from-\(\theta_{\rm ref}\) neighborhood) <span class="arr" title="derivation step">&rarr;</span> both reach machine precision.</li>
+</ul>
+<p><strong>Results, as reported in the write-up.</strong></p>
+<div class="table-wrap"><div class="table-scroll"><table class="data compact">
+<thead><tr>
+<th>method</th>
+<th>final regret</th>
+<th>behavior</th>
+</tr></thead><tbody>
+<tr><th>NPG / K-FAC / RW-NPG</th><td>\(\sim10^{-16}\)</td><td>flat across the sweep; K-FAC = NPG because \(\Sigma^Y(x)\) is \(x\)-independent</td></tr>
+<tr><th>KL-PG / Muon / Shampoo</th><td>\(\approx6.13\times10^{-2}\)</td><td>per-context collapse to the deterministic decoy, for every \(U\)</td></tr>
+<tr><th>SignPG / Adam</th><td>trapped at low coherence; \(\sim10^{-9}\) at \(U=I\)</td><td>rotation-sensitive, as predicted</td></tr>
+</tbody></table></div></div>
+<ul>
+<li>“Per-context decoy trap”: at \(U=I\) the \(D=8\) columns are 8 independent Setting-1 bandits; each collapses on <em>its own</em> decoy in parallel. “Collapse to deterministic-decoy policy” names the common endpoint: probability one on the decoy in every context.</li>
+<li>Rotation-equivariant methods are flat across the sweep (they use the geometry, which is the same in every basis); the escape of SignPG/Adam only near \(\mu(U)\to1\) shows it is basis alignment, exactly the diagnostic the sweep was designed for (<a class="tl" href="#sec-I-1">I.1</a>).</li>
+</ul>
+</div></details>
+      <details class="fold" id="sec-II-3"><summary><span class="t"><span class="k">II.3</span><span class="tt">Setting 3: heterogeneous trap and the reference-whitened family</span></span><span class="hint">hard cases</span></summary>
+<div class="inner">
+<p><strong>The one change.</strong> In context \(i\) the optimum is arm \(i\bmod K\) and the decoy is arm <span class="nw">\((i+1)\bmod K\).</span></p>
+<ul>
+<li><strong>Why a cyclic shift instead of random pairs.</strong> It guarantees the essential property (every context has a <em>different</em> trap direction, the minimal change that breaks Kronecker separability) with no extra randomness: the 8 sub-problems are rotations of one and the same trap, so the expected size and shape of K-FAC’s error is exactly predictable, and nothing depends on a seed.</li>
+<li><strong>Where \(x\)-dependence enters.</strong> The per-context distributions still have the same <em>shape</em> (one large mass, one medium, the rest tiny), but <em>which coordinate</em> carries the large mass shifts with <span class="nw">\(x\).</span> So even at one fixed <span class="nw">\(W\),</span> \(\Sigma^Y(x_0)\) (variance concentrated near coordinates 0, 1) and \(\Sigma^Y(x_1)\) (near 1, 2) are different matrices <span class="arr" title="derivation step">&rarr;</span> \(\Sigma^Y(x)\) depends on \(x\) <span class="arr" title="derivation step">&rarr;</span> the K-FAC identity is now an approximation.</li>
+</ul>
+<p><strong>Why K-FAC fails here.</strong> \(\mathbb{E}_x[\Sigma^Y(x)]\otimes\mathbb{E}_x[\phi\phi^\top]\) replaces every context’s own output covariance by the <em>average</em> over the 8 contexts <span class="arr" title="derivation step">&rarr;</span> it tries to escape 8 different mazes with the average of their exit directions, which is wrong for each of them. The error is not small noise spread over unimportant directions; it sits precisely on the directions that decide whether a context escapes (“wrong in the directions that matter for escape”) <span class="arr" title="derivation step">&rarr;</span> K-FAC does not invert the rotation in the right basis and behaves like KL-PG.</p>
+<ul>
+<li><strong>EKFAC fails identically:</strong> it re-estimates the <em>eigenvalues</em> inside the same Kronecker eigenbasis; the basis is what is wrong <span class="arr why" title="reason or intuition">&larr;</span> a quantitative correction cannot repair a qualitative (wrong-subspace) error.</li>
+<li><strong>PerCtx-K-FAC reaches exactly 0:</strong> keeping one Kronecker term per context (no averaging over <span class="nw">\(x\))</span> reproduces \(F=\mathbb{E}_x[\Sigma^Y(x)\otimes\phi\phi^\top]\) exactly, because \(F\) <em>is</em> such a sum (<a class="tl" href="#sec-I-5">I.5</a>); nothing is approximated, at the price of \(D\) separate factorizations.</li>
+</ul>
+<p><strong>The RW idea: trade a structural error for staleness.</strong> K-FAC’s error is structural and time-independent (wrong at \(t=0\) already). Reference whitening uses the <em>exact</em> <span class="nw">\(F_0\),</span> with no separability assumption, but computes it once and freezes it (<a class="tl" href="#sec-I-6-2">I.6.2</a>). Its only error is temporal (staleness), which is harmless until the iterate drifts far enough from \(\theta_{\rm ref}\) that \(F(\theta_t)\neq F_0\) matters. The two errors are independent axes; Settings 4 and 5 test the second one in isolation.</p>
+<p><strong>Predictions for the RW-(method) family.</strong> Whitening handles the <em>space</em> (in \(u\)-coordinates the metric at \(\theta_{\rm ref}\) is the identity: <span class="nw">\(F_0^{-1/2}F_0F_0^{-1/2}=I\),</span> which is the precise sense of “the gradient is approximately isotropic”; it is a statement about the metric, exact only at <span class="nw">\(\theta_{\rm ref}\)).</span> The remaining question for each variant is whether its <em>own</em> update logic adds an assumption that whitening does not guarantee:</p>
+<ul>
+<li><strong>RW-NPG / plain GD in <span class="nw">\(u\):</span></strong> uses \(\tilde g\) as is, nothing added <span class="arr" title="derivation step">&rarr;</span> exact but no cap.</li>
+<li><strong>RW-SignPG:</strong> stateless (only the current <span class="nw">\(\tilde g\)),</span> coordinatewise (no cross-coordinate mixing); it loses the magnitude but adds no systematic bias <span class="arr" title="derivation step">&rarr;</span> the “fewest extra assumptions” variant <span class="arr" title="derivation step">&rarr;</span> should escape for every <span class="nw">\(U\).</span></li>
+<li><strong>RW-Adam:</strong> the denominator \(\sqrt{v_t}\) is a <em>time</em> memory on each coordinate. It assumes gradient statistics are roughly stationary; the trap dynamics are not (contexts collapse at different times and speeds), so a coordinate that once carried a large whitened gradient stays suppressed long after it has become the one that matters for escape <span class="arr" title="derivation step">&rarr;</span> EMA can lock onto a single trap eigendirection <span class="arr" title="derivation step">&rarr;</span> predicted partial escape. Whitening cannot help: it fixes the geometry <em>at one instant</em> and has no effect on the memory <em>across instants</em>.</li>
+<li><strong>RW-Muon:</strong> the polar map acts on the whole matrix’s singular spectrum. It assumes “once the coordinates are right, every direction deserves the same step” <span class="arr why" title="reason or intuition">&larr;</span> false: even in an isotropic metric (equal displacement, equal cost), the <em>needed</em> displacement \(u_t\) differs across coordinates (some are almost at the target, some far). Orthogonalization erases exactly the magnitude information that whitening had just made meaningful <span class="nw">(\(\tilde g\propto\)</span> whitened distance to the target, <a class="tl" href="#sec-II-4">II.4</a>). Second strike: polar is a global, cross-coordinate operation (dense <span class="nw">\(\tilde U,\tilde V\))</span> applied to a problem that whitening has made coordinatewise-decoupled <span class="arr" title="derivation step">&rarr;</span> predicted to fail almost completely.</li>
+<li><strong>OnlineNewton:</strong> adaptive \(H_t\to F\) regardless of structure <span class="arr" title="derivation step">&rarr;</span> escapes.</li>
+</ul>
+<p><strong>Results, as reported, with <span class="nw">\(T=2000\).</span></strong></p>
+<div class="table-wrap"><div class="table-scroll"><table class="data compact">
+<thead><tr>
+<th>method</th>
+<th>final regret</th>
+<th>verdict</th>
+</tr></thead><tbody>
+<tr><th>K-FAC / EKFAC</th><td>\(\approx7.7\times10^{-2}\)</td><td>trapped for every \(U\) (same as KL-PG)</td></tr>
+<tr><th>RW-Muon</th><td>\(\approx6.78\times10^{-2}\)</td><td>polar discards the magnitude that \(F_0^{-1/2}\) supplied</td></tr>
+<tr><th>RW-Adam</th><td>\(1.7\times10^{-12}\) for a few <span class="nw">\(U\),</span> \(9.69\times10^{-3}\) for most</td><td><span class="nw">\(9.69\times10^{-3}=0.0775/8\):</span> exactly one of \(D=8\) contexts trapped</td></tr>
+<tr><th><strong>RW-SignPG</strong></th><td>\((1.6\)–\(2.7)\times10^{-12}\) for all 16 \(U\)</td><td><strong>escapes uniformly in <span class="nw">\(U\),</span> cheaper than full NPG</strong></td></tr>
+<tr><th>OnlineNewton</th><td>\(\approx4.1\times10^{-10}\) uniformly</td><td>adaptive, structure-free</td></tr>
+<tr><th>PerCtx-K-FAC</th><td>\(0\) exactly</td><td>per-context Kronecker is the exact \(F\)</td></tr>
+</tbody></table></div></div>
+<ul>
+<li><strong>“Uniformly in <span class="nw">\(U\)”</span></strong> means “for every \(U\) in the sweep”, which is a different statement from “all contexts within one run”. RW-Adam fully escapes at some favorable \(U\) but is stuck at one context for most <span class="nw">\(U\),</span> so it is not uniform even though each favorable run is a complete success.</li>
+<li><strong>Why exactly one context for RW-Adam</strong> (my reading of the mechanism, without proof): at \(U=I\) the 8 contexts are decoupled <em>and</em> permutation-symmetric, so they should succeed or fail together. Any \(U\neq I\) couples them through \(\phi(x_i)\phi(x_i)^\top\) and breaks the symmetry; an EMA that greedily suppresses “the currently worst” direction will then lock onto the <em>unique</em> worst one. Why it is always 1 and never 2 would need the actual spectrum of \(F_0\) for this <span class="nw">\(K=32\),</span> \(D=8\) instance.</li>
+<li><strong>Why RW-SignPG beats the other RW variants:</strong> (1) whitening removes the rotation, the same reason RW-NPG works; (2) the sign update has no internal state, so it sees a fresh whitened gradient each step and cannot accumulate bias toward any direction. Either property alone is insufficient: RW-NPG (whitening, magnitude kept) works but is expensive and, as Setting 5 shows, brittle; SignPG without whitening is rotation-sensitive (Setting 2); RW-Adam and RW-Muon have whitening but a stateful / cross-coordinate update.</li>
+<li>(OnlineNewton is counted at \(O(P^3)\) per step in the cost table of <a class="tl" href="#sec-II-5">II.5</a>. With Sherman–Morrison a rank-one update costs <span class="nw">\(O(P^2)\),</span> so the count depends on the implementation.)</li>
+</ul>
+</div></details>
+      <details class="fold" id="sec-II-4"><summary><span class="t"><span class="k">II.4</span><span class="tt">Setting 4: coverage scaling (deterministic \(K\)-sweep)</span></span><span class="hint">hard cases</span></summary>
+<div class="inner">
+<p><strong>Construction.</strong> Same heterogeneous trap, <span class="nw">\(U=I\),</span> <span class="nw">\(D=8\),</span> <span class="nw">\(T=500\),</span> \(\eta\) tuned per method at \(K=32\) then fixed. Sweep \(K\in\{32,64,128,256,512\}\) with <span class="nw">\(\pi_{\rm ref}(\mathrm{opt})=1/K^2\),</span> so \(\kappa_F\sim K^2/2\) grows from \(\sim5\times10^2\) to <span class="nw">\(\sim1.3\times10^5\).</span> Initialization is exactly <span class="nw">\(W_{\rm ref}\);</span> \(F_0\) computed at <span class="nw">\(\pi_{\rm ref}\).</span> (Full NPG dropped at large <span class="nw">\(K\):</span> re-inverting the \(P\times P\) Fisher per step costs <span class="nw">\(O(K^3D^3)\),</span> prohibitive at <span class="nw">\(P=4096\).)</span></p>
+<ul>
+<li><strong>Coverage</strong> = how much mass \(\pi_{\rm ref}\) puts on the optimal arm. Shrinking it as \(1/K^2\) makes \(\pi_{\rm ref}\) an ever-worse covering distribution for <span class="nw">\(\pi^\star_\beta\),</span> and \(\kappa_F\) grows quadratically because \(\lambda_{\min}(F_0)\) is the optimum’s variance \(\sim1/K^2\) while \(\lambda_{\max}\) is pinned by <span class="nw">\(\pi_{\rm ref}(\mathrm{dec})=0.5\).</span></li>
+<li><strong>Conditioning vs. structural.</strong> <em>Conditioning</em> <span class="nw">(\(\kappa_F\))</span> is how anisotropic the KL level-set ellipsoid is (how slowly a non-preconditioned method would roll into a basin). <em>Structural</em> means the failure is an exact attracting fixed point whose regret is a closed-form value set by the decoy’s probability, <span class="nw">\(\beta\),</span> <span class="nw">\(\varepsilon\),</span> and does not contain \(\kappa_F\) <span class="arr why" title="reason or intuition">&larr;</span> a hill can be reshaped to be perfectly round (conditioning) without changing the altitude of the pit at the bottom (structure).</li>
+</ul>
+<p><strong>Predictions before running.</strong></p>
+<ul>
+<li>All Setting-3 trapped methods (KL-PG, SignPG, Muon, Shampoo, K-FAC, EKFAC): stay at \(\approx7.7\times10^{-2}\) <em>uniformly in \(K\)</em> (the trap is structural).</li>
+<li>Adam: a small \(K\)-independent floor from the \(\epsilon\)-regularized denominator.</li>
+<li><strong>RW-SignPG: a floor growing like \(\eta\sqrt{\kappa_F}\sim\eta K\)</strong> (this is the setting designed to break it). Logic: in \(u\)-space every sign step has fixed size \(\pm\eta\) and never shrinks as the target is approached (unlike NPG, whose step <span class="nw">\(F_0^{-1}g\to0\));</span> mapping back multiplies by <span class="nw">\(F_0^{-1/2}\),</span> whose spectral norm is \(1/\sqrt{\lambda_{\min}(F_0)}=\sqrt{K^2}=K\) in the optimum direction <span class="arr" title="derivation step">&rarr;</span> a parameter-space jitter of size \(\sim\eta K\) around the optimum <span class="arr" title="derivation step">&rarr;</span> regret should grow linearly in <span class="nw">\(K\).</span></li>
+<li>RW-NPG: one calibrated Newton step from \(W_{\rm ref}\) at \(\eta=1/\beta\) <span class="arr" title="derivation step">&rarr;</span> regret <span class="nw">\(0\).</span></li>
+<li>RW-Adam: as in Setting 3, one trapped context, <span class="nw">\(\approx0.077/D=9.6\times10^{-3}\).</span></li>
+<li>RW-Muon: trapped, same reason as Setting 3.</li>
+<li>OnlineNewton: \(H_t\to F\) regardless of structure <span class="arr" title="derivation step">&rarr;</span> escapes uniformly in <span class="nw">\(K\).</span></li>
+</ul>
+<p><strong>Findings, as reported.</strong></p>
+<ol>
+<li><strong>The trap is structural.</strong> KL-PG, SignPG, Muon, K-FAC, Shampoo sit at \(\approx7.7\times10^{-2}\) for every <span class="nw">\(K\);</span> raising \(\kappa_F\) by two orders of magnitude changes nothing for them.</li>
+<li><strong>EKFAC gets worse</strong> at \(K\ge256\) (regret <span class="nw">\(\sim0.19\)):</span> numerical instability of the per-context eigendecomposition at large dimension (the analysis predicts no such change).</li>
+<li><strong>Adam’s floor <span class="nw">\(\sim7\times10^{-5}\),</span> \(K\)-independent.</strong> Adam does escape the heterogeneous trap (its \(\epsilon\)-bounded denominator keeps a bounded preconditioning on coordinates whose gradients vanish, unlike KL-PG whose effective step on the optimum coordinate is <span class="nw">\(\eta\,\lambda_{\rm opt}z\to0\)),</span> but only to the precision its \(\epsilon\) regularization allows.
+<ul>
+<li>Mechanism in two regimes on the optimum coordinate: while <span class="nw">\(g_{\rm opt}^2\gg\epsilon\),</span> \(\Delta\theta\approx\eta\,\mathrm{sign}(g)\) (sign regime, the escape); once <span class="nw">\(g_{\rm opt}^2\ll\epsilon\),</span> <span class="nw">\(\Delta\theta\approx\eta\,g/\sqrt\epsilon\),</span> i.e. plain GD with a fixed, problem-independent effective learning rate \(\eta/\sqrt\epsilon\) (fallback regime). The switch point and the fallback scale are set by the hyperparameter \(\epsilon\) and do not involve <span class="nw">\(\kappa_F\).</span></li>
+<li>(Caveat: \(g_{\rm opt}\) itself does depend on \(K\) through <span class="nw">\(\lambda_{\rm opt}\sim1/K^2\),</span> so the argument above shows only that the floor is <em>not the trap value</em> and is <em>set by \(\epsilon\)-dynamics</em>; the exact \(K\)-independence of the plateau is an empirical observation, and I do not have a closed-form derivation of it. Sweeping \(\epsilon\) at fixed \(K\) would settle whether the floor scales with \(\epsilon\) as this picture predicts.)</li>
+</ul></li>
+<li><strong>All four whitening-based methods reach machine precision, improving with <span class="nw">\(K\).</span></strong> RW-NPG hits literal zero in one step; RW-Adam, RW-SignPG, OnlineNewton reach <span class="nw">\(\le10^{-12}\).</span> The improvement with \(K\) is an underflow effect: with smaller \(\pi_{\rm ref}(\mathrm{opt})\) the landing on the optimum is sharper, \(\Sigma^Y(x)\) near the optimum is smaller, \(g=\beta F_t(\theta-\theta_{\rm opt})\) underflows to floating-point zero, and <code>sign(0) = 0</code> freezes the iterate at an exact fixed point.</li>
+<li><strong>The predicted \(\eta\sqrt{\kappa_F}\) floor for RW-SignPG does not appear</strong>, by 5 to 10 orders of magnitude.</li>
+</ol>
+<p><strong>How RW-SignPG avoids the \(\eta\sqrt{\kappa_F}\) floor</strong> (in one consistent notation, with the symbols defined again here).</p>
+<ul>
+<li>Write \(\theta_{\rm opt}:=\theta_{\rm ref}+\theta^\star/\beta\) for the true fixed point (<a class="tl" href="#sec-I-3">I.3</a>), and the <em>whitened error</em> \(u_t:=F_0^{1/2}(\theta_t-\theta_{\rm opt})\) (same construction as the RW coordinate of <a class="tl" href="#sec-I-6-2">I.6.2</a> but centered at the optimum instead of the reference).</li>
+<li><strong>Step 1, exact gradient identity.</strong> From <a class="tl" href="#sec-I-3">I.3</a>, with no approximation, <span class="nw">\(g_t=F_tz_t=-\beta F_t(\theta_t-\theta_{\rm opt})\).</span> (Treating \(F_t\) as slowly varying is an approximation that enters only later.)</li>
+<li><strong>Step 2, whiten.</strong> Insert <span class="nw">\(F_0^{-1/2}F_0^{1/2}\):</span>
+<div class="eq">$$\tilde g_t=F_0^{-1/2}g_t=-\beta\,\underbrace{F_0^{-1/2}F_tF_0^{-1/2}}_{=:M_t}\,u_t.$$</div></li>
+<li><strong>Step 3, why \(M_t\) is well-conditioned.</strong> “Well-conditioned” means <span class="nw">\(\kappa(M_t)\approx1\).</span> At \(\theta_t=\theta_{\rm ref}\) (this deterministic experiment) \(F_t=F_0\) and \(M_t=I\) exactly. In the realizable-from-\(\theta_{\rm ref}\) regime the trap’s <em>direction structure</em> is unchanged (which arm is opt / decoy), so \(F_t\) and \(F_0\) share eigenvectors and \(M_t\) is diagonal in that basis with entries <span class="nw">\(\lambda_i(F_t)/\lambda_i(F_0)\),</span> the <em>relative</em> change of curvature per direction. As long as the Fisher strength per direction changes gently, these ratios stay near 1 <span class="arr" title="derivation step">&rarr;</span> \(M_t\approx I\) <strong>regardless of how large \(\kappa(F_0)\sim K^2\) is</strong> <span class="arr why" title="reason or intuition">&larr;</span> the conditioning of \(M_t\) measures how uniformly \(F_t\) has drifted from <span class="nw">\(F_0\).</span> How anisotropic \(F_0\) is does not enter; the two are independent.</li>
+<li><strong>Step 4, the whitened iteration.</strong> RW-SignPG: <span class="nw">\(\Delta\theta=\eta F_0^{-1/2}\mathrm{sign}(\tilde g)\);</span> left-multiply by <span class="nw">\(F_0^{1/2}\):</span>
+<div class="eq">$$\Delta u=\eta\,\mathrm{sign}(\tilde g)=\eta\,\mathrm{sign}(-\beta M_tu_t)\approx-\eta\,\mathrm{sign}(u_t)\quad\Longrightarrow\quad u_{t+1}\approx u_t-\eta\,\mathrm{sign}(u_t).$$</div>
+<p>This <em>is</em> a gradient update; since <span class="nw">\(\tilde g\propto-u_t\),</span> “sign of the whitened gradient” equals “sign of minus the error”. It is plain coordinatewise SignPG on the target <span class="nw">\(u\to0\):</span> each \(|u_{t,i}|\) shrinks by \(\eta\) per step until it oscillates within <span class="nw">\(\pm\eta\).</span> Rate set by \(\eta\) alone; \(\kappa_F\) has been absorbed by the coordinate change.</p></li>
+<li><strong>Step 5, where the \(\sqrt{\kappa}\) went.</strong> The final \(|u_i|\sim\eta\) maps back to <span class="nw">\(\theta_t-\theta_{\rm opt}=F_0^{-1/2}u_t\),</span> which in the optimum direction <em>is</em> <span class="nw">\(\sim\eta K\):</span> the feared large parameter-space error is real. But regret (a KL, hence locally \(\tfrac12\Delta\theta^\top F_0\Delta\theta\) [<a class="tl" href="#sec-A2">A2</a>]) equals <span class="nw">\(\tfrac12\|u_t\|^2\sim\eta^2\),</span> independent of <span class="nw">\(K\):</span> the displacement is amplified by <span class="nw">\(K\),</span> the eigenvalue in that direction is <span class="nw">\(1/K^2\),</span> and displacement enters squared, \((\eta K)^2\cdot(1/K^2)=\eta^2\) <span class="arr why" title="reason or intuition">&larr;</span> <strong>the two factors cancel exactly; this is the point of preconditioning:</strong> a good preconditioner does not make steps look small in the raw coordinates (where “size” is meaningless because the coordinates are distorted by <span class="nw">\(F\));</span> it makes them the right size in the metric the objective actually cares about.</li>
+<li>Numerics then finish the job: as the policy concentrates on the optimum, <span class="nw">\(F_t\to0\),</span> \(g\) underflows, <code>sign(0) = 0</code>, the iterate sits at an exact fixed point (literal zero regret at <span class="nw">\(K\ge128\)).</span></li>
+</ul>
+</div></details>
+      <details class="fold" id="sec-II-5"><summary><span class="t"><span class="k">II.5</span><span class="tt">Setting 5: robustness to a shifted reference</span></span><span class="hint">hard cases</span></summary>
+<div class="inner">
+<p><strong>The question.</strong> Every previous run started at <span class="nw">\(\theta_0=\theta_{\rm ref}\),</span> so \(F_0\) was the <em>correct</em> local Hessian at the start and any Newton-class method is guaranteed one-step exactness. In practice the whitening reference is a snapshot set once, and the iterate drifts away from it (or the reference is stale to begin with). How much mismatch does each whitening method tolerate?</p>
+<p><strong>Construction.</strong> <span class="nw">\(K=128\),</span> \(\pi_{\rm ref}\) and \(F_0\) fixed; initialize \(W_0=W_{\rm ref}+\sigma\xi\) with unit-Gaussian <span class="nw">\(\xi\),</span> sweep <span class="nw">\(\sigma\in\{0,0.025,0.05,0.1,0.2,0.5\}\),</span> 6 seeds each. \(\sigma=0\) is the control.</p>
+<p><strong>The reported results split cleanly into classes.</strong></p>
+<ul>
+<li><strong>Capped per-coordinate step in the whitened basis (RW-SignPG, RW-Adam): robust up to <span class="nw">\(\sigma=0.5\).</span></strong> By construction \(|F_0^{1/2}\Delta\theta|_i\le\eta\) per coordinate, so the parameter-space step is bounded by \(\eta\|F_0^{-1/2}\|_\infty\) per coordinate no matter how wrong the whitened gradient is. The iterate cannot overshoot into another basin; a temporarily wrong direction is corrected at the next step from a fresh gradient (self-correcting). The amplification by \(F_0^{-1/2}\) still happens, but it acts on a quantity already capped at <span class="nw">\(\eta\).</span></li>
+<li><strong>Uncapped magnitude (RW-NPG, OnlineNewton): bimodal at <span class="nw">\(\sigma\approx0.1\),</span> failing outright at <span class="nw">\(\sigma=0.5\).</span></strong> The step \(\eta F_0^{-1}g(\theta_0)\) has no per-coordinate cap.
+<ul>
+<li>Why exactness is lost: at <span class="nw">\(\theta_0=\theta_{\rm ref}\),</span> \(g=F_0z_0\) and <span class="nw">\(F_0^{-1}g=z_0\):</span> the amplification \(1/\lambda_i\) of \(F_0^{-1}\) is <em>exactly</em> what undoes the suppression \(\lambda_i\) that \(F_0\) applied, so there is no net amplification. At <span class="nw">\(\theta_0=\theta_{\rm ref}+\sigma\xi\),</span> \(g=F(\theta_0)z_0\) with <span class="nw">\(F(\theta_0)\neq F_0\),</span> so \(F_0^{-1}g=(F_0^{-1}F(\theta_0))\,z_0\) contains a mismatch component that is <em>not</em> protected by the cancellation; \(F_0^{-1}\) amplifies it by <span class="nw">\(1/\lambda_i\),</span> unboundedly large in the small-eigenvalue (optimum) directions, and what gets amplified now is error.</li>
+<li>With a worst-direction amplification <span class="nw">\(\sim K\),</span> the bad-direction step is \(\sim K\sigma\approx13\) at <span class="nw">\(K=128\),</span> <span class="nw">\(\sigma=0.1\),</span> enough to overshoot the optimum basin and land in one context’s decoy basin. Once there, \(\Sigma_t\) collapses in that context and it is stuck permanently (regret <span class="nw">\(0.077/D=9.6\times10^{-3}\))</span> <span class="arr" title="derivation step">&rarr;</span> <strong>bimodality</strong>: either the step stays inside the basin (then convergence to machine precision) or it crosses the boundary (then a permanent fixed regret); crossing is a binary event, so there is no intermediate outcome.</li>
+<li>(Two notes. First, \(\sim K\) is the spectral norm of <span class="nw">\(F_0^{-1/2}\);</span> the amplification of \(F_0^{-1}\) in the optimum direction is <span class="nw">\(1/\lambda_{\min}\sim K^2\),</span> so <span class="nw">“\(\sim K\)”</span> is an order-of-magnitude estimate. A first-principles route would expand \(F_0^{-1}F(\theta_0)-I\) in the shared eigenbasis, whose entries are \(\lambda_i(F(\theta_0))/\lambda_i(F_0)-1=O(\sigma)\) and do not obviously scale with <span class="nw">\(K\);</span> the actual coefficient has to be measured. Second, \(\sqrt{\kappa_F}\sim K\) in this construction is a coincidence of \(\kappa_F\sim K^2/2\) and should not be read as a general law.)</li>
+</ul></li>
+<li><strong>RW-Muon: pathological and non-monotone in <span class="nw">\(\sigma\).</span></strong> \(\mathrm{polar}(\cdot)\) is discontinuous where singular values become (near-)degenerate: the corresponding singular vectors are then numerically unstable and a tiny perturbation can reshuffle them. The random \(\xi\) moves the singular spectrum of the whitened momentum toward or away from such degeneracies at random, so success/failure looks seed-driven with no clear trend in <span class="nw">\(\sigma\):</span> what matters is <em>where the spectrum lands</em>, far more than the size of the shift.</li>
+</ul>
+<p><strong>Cost of magnitude preservation is robustness.</strong> RW-NPG and OnlineNewton buy 3 to 5 extra digits at \(\sigma=0\) and pay with a hard failure mode at any shift beyond <span class="nw">\(\sigma\approx0.05\).</span> Whenever the reference is not exactly the starting iterate (most practical settings), RW-SignPG / RW-Adam are the right choice.</p>
+<p><strong>Scalability.</strong></p>
+<div class="table-wrap"><div class="table-scroll"><table class="data compact">
+<thead><tr>
+<th>method</th>
+<th>one-time</th>
+<th>per step</th>
+<th>scalable to LLMs as written</th>
+</tr></thead><tbody>
+<tr><th>KL-PG, SignPG</th><td>–</td><td>\(O(P)\)</td><td>yes</td></tr>
+<tr><th>K-FAC</th><td>\(O(K^3+D^3)\)</td><td>\(O(K^2D+KD^2)\)</td><td>yes, but trapped in heterogeneous regimes</td></tr>
+<tr><th>RW-SignPG (full <span class="nw">\(F_0^{-1/2}\))</span></th><td>\(O(P^3)\)</td><td>\(O(P^2)\) + sign</td><td>no</td></tr>
+<tr><th>RW-NPG (full <span class="nw">\(F_0^{-1}\))</span></th><td>\(O(P^3)\)</td><td>\(O(P^2)\)</td><td>no</td></tr>
+<tr><th>OnlineNewton</th><td>\(O(P^3)\)</td><td>\(O(P^3)\) per step (as reported)</td><td>no</td></tr>
+</tbody></table></div></div>
+<ul>
+<li>RW-SignPG and RW-NPG are in the <em>same</em> complexity class; the sign adds no asymptotic saving <span class="arr why" title="reason or intuition">&larr;</span> its value is robustness (to EMA bias in Setting 3, to initialization at large coverage in Settings 4 and 5). The natural reading “sign is cheaper” is wrong.</li>
+</ul>
+</div></details>
+    </div>
+
+    <h2 id="takeaways"><span class="no">07</span>My main takeaway</h2>
+    <p>Three things stay with me from these two months. Each one builds on the one before it.</p>
+    <h3 id="take-1"><span class="kicker">First</span>The bandit is where policy gradient becomes concrete</h3>
+    <p>I can now set up a softmax bandit from scratch, derive its score function, its Fisher information, and the gradient of the KL-regularized objective by hand, and read off from \(\Sigma_t z_t\) when and why training stalls. A multi-armed bandit drops the states and keeps what makes learning a policy hard: exploration, a distribution that has to move, and a gradient that is weighted by that same distribution. Much of the theory of reinforcement learning is first worked out in this setting, and being at home in it gives me a place to test an idea before scaling it up.</p>
+    <h3 id="take-2"><span class="kicker">Second</span>Every optimizer is an assumption about geometry</h3>
+    <p>The natural gradient, Adam, K-FAC, Shampoo, and Muon look unrelated as algorithms. Written as preconditioners, each one is a choice of which norm bounds the step, and each choice comes with a condition under which it is right. I learned to derive the update from the choice, to say when it equals the inverse Fisher, and to predict how it fails when the condition breaks. I expect to use this in any later work that touches optimization, because the question is the same for a language model: what does this update take for granted about the problem in front of it?</p>
+    <h3 id="take-3"><span class="kicker">Third</span>A good hard case takes away one assumption at a time</h3>
+    <p>The first two make this one possible. The gradient says what can go wrong, and the optimizers&rsquo; conditions say where to look. From the five settings I took a way of building an experiment that I now use as a checklist:</p>
+    <ol>
+      <li>Start from an exact identity, so that the thing to break has a name.</li>
+      <li>Remove a single assumption per setting, and keep a positive control where the assumption still holds.</li>
+      <li>Sweep one quantity continuously. A flat line means the method uses the geometry, and a trend means it was lucky with the basis.</li>
+      <li>Make the failure recognizable: a trap that outlasts the training budget, with its regret known in closed form.</li>
+      <li>Write the prediction down before running, and follow the predictions that fail.</li>
+    </ol>
+    <p>Together the three changed how I read a training curve that goes flat. I now ask how much probability the policy still gives to the answers I want, what the optimizer assumes about the geometry, and which single change would tell the possible explanations apart.</p>
+
+    <div class="endmatter">
+      <h2 id="ack">Acknowledgments</h2>
+      <p>I am very grateful to <a class="tl" href="https://sadhikamalladi.github.io" target="_blank" rel="noopener">Prof. Sadhika Malladi</a> for introducing this topic to me, and for insisting that I do every step myself. It gave me the chance to slow down and go deep: to work through the theory patiently, to build intuition for it, and to connect it with empirical analysis. I grew a great deal from it.</p>
+      <p>Prof. Malladi&rsquo;s guidance set the direction of this note. Many of the derivations and intuitions in it are my own and may contain mistakes, and I welcome corrections by <a class="tl" href="../../../#about" data-u="zhl210" data-d="ucsd.edu">email</a>.</p>
+
+      <h2 id="refs">References</h2>
+      <ol class="refs">
+        <li id="ref-1">Rafael Rafailov, Archit Sharma, Eric Mitchell, Stefano Ermon, Christopher D. Manning, and Chelsea Finn. Direct Preference Optimization: Your Language Model is Secretly a Reward Model. NeurIPS, 2023.</li>
+        <li id="ref-2">Sadhika Malladi. Modern Optimizers with KL-Regularized PG. Write-up, 2026.</li>
+        <li id="ref-3">Audrey Huang, Nan Jiang, Sham M. Kakade, Sadhika Malladi, Akshay Krishnamurthy, and Dylan J. Foster. A Theory of Policy Optimization in Post-Training: Coverage Collapse and Reference Resets. <a href="https://arxiv.org/abs/2611.14467" target="_blank" rel="noopener">arXiv:2611.14467</a>, 2026.</li>
+        <li id="ref-4">Jincheng Mei, Chenjun Xiao, Bo Dai, Lihong Li, Csaba Szepesv&aacute;ri, and Dale Schuurmans. Escaping the Gravitational Pull of Softmax. NeurIPS, 2020.</li>
+        <li id="ref-5">Shun-ichi Amari. Natural Gradient Works Efficiently in Learning. Neural Computation, 10(2), 1998.</li>
+        <li id="ref-6">Sham Kakade. A Natural Policy Gradient. NeurIPS, 2001.</li>
+        <li id="ref-7">Diederik P. Kingma and Jimmy Ba. Adam: A Method for Stochastic Optimization. ICLR, 2015.</li>
+        <li id="ref-8">James Martens and Roger Grosse. Optimizing Neural Networks with Kronecker-factored Approximate Curvature. ICML, 2015.</li>
+        <li id="ref-9">John Duchi, Elad Hazan, and Yoram Singer. Adaptive Subgradient Methods for Online Learning and Stochastic Optimization. Journal of Machine Learning Research, 12, 2011.</li>
+        <li id="ref-10">Vineet Gupta, Tomer Koren, and Yoram Singer. Shampoo: Preconditioned Stochastic Tensor Optimization. ICML, 2018.</li>
+        <li id="ref-11">Keller Jordan, Yuchen Jin, Vlado Boza, Jiacheng You, Franz Cesista, Laker Newhouse, and Jeremy Bernstein. Muon: An Optimizer for Hidden Layers in Neural Networks. 2024.</li>
+      </ol>
+
+      <div class="post-nav">
+        <a class="prev" href="../../../#notes"><span class="dir">&larr; Back</span><span class="ttl">All study notes</span></a>
+        <a class="next" href="../../../#work"><span class="dir">Next &rarr;</span><span class="ttl">Selected papers</span></a>
+      </div>
+    </div>
+  </article>
+</div>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>&copy; 2026 Zhiqi Liang &middot; San Diego, California</span>
+    <span><a href="../../../">Home</a> &middot; <a href="../../../#notes">Notes</a> &middot; <a href="#main">Back to top &uarr;</a></span>
+  </div>
+</footer>
+
+<script src="../../../assets/vendor/katex/katex.min.js" defer></script>
+<script src="../../../assets/vendor/katex/auto-render.min.js" defer></script>
+<script src="../../../assets/js/site.js" defer></script>
+<script src="../../../assets/js/charts.js" defer></script>
+<script src="../../../assets/js/article.js" defer></script>
+<script src="page.js" defer></script>
+<script src="geometry.js" defer></script>
+</body>
+</html>

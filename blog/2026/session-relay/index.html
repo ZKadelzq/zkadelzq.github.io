@@ -1,0 +1,582 @@
+<!doctype html>
+<html lang="en" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>When the Task Outgrows Any Context Window: From Context Management to Session Management · Zhiqi Liang</title>
+<meta name="description" content="Context management fits one task into one window. Session Relay lets an agent manage its own sessions: when to end one, what to pass on, and whether to go wide. Results on five benchmarks, and a study of how today's models manage sessions.">
+<meta property="og:title" content="When the Task Outgrows Any Context Window: From Context Management to Session Management">
+<meta property="og:description" content="One handoff action on an unmodified agent harness, five benchmarks, and a close reading of how today's models manage their own sessions.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://zkadelzq.github.io/blog/2026/session-relay/">
+<link rel="canonical" href="https://zkadelzq.github.io/blog/2026/session-relay/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231d5fd6'/%3E%3Ctext x='32' y='43' font-family='Helvetica,Arial,sans-serif' font-size='30' font-weight='700' fill='%23fff' text-anchor='middle'%3EZL%3C/text%3E%3C/svg%3E">
+<link rel="preload" href="../../../assets/fonts/HankenGrotesk-var-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../../assets/css/site.css">
+<link rel="stylesheet" href="../../../assets/css/article.css">
+<script>document.documentElement.classList.remove('no-js');</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<nav class="nav" id="nav" data-solid aria-label="Primary">
+  <div class="wrap">
+    <a class="brand" href="../../../">Zhiqi Liang</a>
+    <button class="nav-toggle" id="navToggle" aria-label="Open menu" aria-expanded="false" aria-controls="navLinks">
+      <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 6.5h16M3 11h16M3 15.5h16"/></svg>
+    </button>
+    <div class="nav-links" id="navLinks">
+      <a href="../../../#about">About</a>
+      <a href="../../../#research" class="on">Research</a>
+      <a href="../../../#notes">Notes</a>
+      <a href="../../../#education">Education</a>
+      <a href="../../../#teaching">Teaching &amp; Service</a>
+      <a href="../../../#honors">Honors</a>
+      <a href="../../../#beyond">Beyond</a>
+    </div>
+  </div>
+</nav>
+
+<main id="main">
+<header class="post-head">
+  <div class="wrap">
+    <div class="inner">
+      <p class="crumb"><a href="../../../">Zhiqi Liang</a><span class="sep">&rsaquo;</span><a href="../../../#work">Research</a><span class="sep">&rsaquo;</span><span class="here">Session Relay</span></p>
+      <p class="post-date"><span class="kind">Research blog</span><span class="dot">&middot;</span>November 20, 2026</p>
+      <h1>When the Task Outgrows Any Context Window: From Context Management to Session Management</h1>
+      <p class="dek">Context management fits one task into one window. Let the task grow without bound, and the question shifts from what to keep to how to organize the work across sessions, which is what people already do with coding agents every day.</p>
+      <div class="byline">
+        <img src="../../../assets/img/zhiqi-liang-small.jpg" width="38" height="38" alt="">
+        <span>By <a href="../../../">Zhiqi Liang</a></span>
+      </div>
+    </div>
+
+    <figure class="post-hero">
+      <div class="hero-card">
+        <div class="fig-title">Two ways to outlast a window</div>
+        <div class="fig-sub">Context management rewrites one window. Session Relay continues the task in fresh sessions.</div>
+        <div class="schema rl" id="s-relay">
+          <div class="schema-x">
+          <svg viewBox="0 0 900 372" role="img" aria-label="Schematic with two lanes. Top lane, context management: one window fills with turns, is summarized, fills again, and is edited in place. Bottom lane, Session Relay: session 1 hands a note to session 2, which hands off to three parallel attempts; their results are joined in session 4, which hands a note to session 5, and so on. Notes and transcripts stay on disk outside every window.">
+            <!-- lane A: context management -->
+            <text x="0" y="13" class="mono" font-size="11" font-weight="600" letter-spacing="1.4" fill="#8b95a7">CONTEXT MANAGEMENT</text>
+            <text x="166" y="13" font-size="12.5" fill="#626d80">one session, one window, rewritten whenever it fills</text>
+
+            <rect x="0.5" y="28.5" width="236" height="46" rx="8" fill="#fff" stroke="#c3cbd8"/>
+            <g fill="#b9d0f7">
+              <g data-t="1"><rect x="8" y="36.5" width="20" height="30" rx="3"/><rect x="32" y="36.5" width="20" height="30" rx="3"/></g>
+              <g data-t="2"><rect x="56" y="36.5" width="20" height="30" rx="3"/><rect x="80" y="36.5" width="20" height="30" rx="3"/></g>
+              <g data-t="3"><rect x="104" y="36.5" width="20" height="30" rx="3"/><rect x="128" y="36.5" width="20" height="30" rx="3"/></g>
+              <g data-t="4"><rect x="152" y="36.5" width="20" height="30" rx="3"/><rect x="176" y="36.5" width="20" height="30" rx="3"/></g>
+              <g data-t="5"><rect x="200" y="36.5" width="20" height="30" rx="3"/></g>
+            </g>
+
+            <g data-t="6">
+              <path d="M246 51.5H316" stroke="#8b95a7" stroke-width="1.4" fill="none"/><path d="M324 51.5l-9-4.5v9z" fill="#8b95a7"/>
+              <text x="284" y="42" text-anchor="middle" font-size="11.5" fill="#626d80">summarize</text>
+            </g>
+            <g data-t="7">
+              <rect x="332.5" y="28.5" width="236" height="46" rx="8" fill="#fff" stroke="#c3cbd8"/>
+              <rect x="340.5" y="37" width="52" height="29" rx="3" fill="#fde2c4" stroke="#eba055"/>
+              <text x="366.5" y="55" text-anchor="middle" font-size="10" fill="#8a4a08">summary</text>
+              <g fill="#b9d0f7"><rect x="398" y="36.5" width="20" height="30" rx="3"/><rect x="422" y="36.5" width="20" height="30" rx="3"/><rect x="446" y="36.5" width="20" height="30" rx="3"/></g>
+            </g>
+            <g data-t="8" fill="#b9d0f7"><rect x="470" y="36.5" width="20" height="30" rx="3"/><rect x="494" y="36.5" width="20" height="30" rx="3"/></g>
+            <g data-t="9" fill="#b9d0f7"><rect x="518" y="36.5" width="20" height="30" rx="3"/></g>
+
+            <g data-t="10">
+              <path d="M578 51.5H648" stroke="#8b95a7" stroke-width="1.4" fill="none"/><path d="M656 51.5l-9-4.5v9z" fill="#8b95a7"/>
+              <text x="616" y="42" text-anchor="middle" font-size="11.5" fill="#626d80">edit in place</text>
+            </g>
+            <g data-t="11">
+              <rect x="664.5" y="28.5" width="235" height="46" rx="8" fill="#fff" stroke="#c3cbd8"/>
+              <rect x="672.5" y="37" width="52" height="29" rx="3" fill="#fde2c4" stroke="#eba055"/>
+              <text x="698.5" y="55" text-anchor="middle" font-size="10" fill="#8a4a08">summary</text>
+              <g fill="#b9d0f7"><rect x="730" y="36.5" width="20" height="30" rx="3"/><rect x="778" y="36.5" width="20" height="30" rx="3"/><rect x="802" y="36.5" width="20" height="30" rx="3"/><rect x="850" y="36.5" width="20" height="30" rx="3"/><rect x="874" y="36.5" width="20" height="30" rx="3"/></g>
+              <g fill="#f3f5f9" stroke="#c3cbd8" stroke-dasharray="2.5 2.5"><rect x="754.5" y="37" width="19" height="29" rx="3"/><rect x="826.5" y="37" width="19" height="29" rx="3"/></g>
+              <path d="M757 63l14-23M829 63l14-23" stroke="#8b95a7" stroke-width="1.3" fill="none"/>
+            </g>
+            <text x="0" y="98" font-size="12.5" fill="#626d80">One context. When it fills, it is summarized or edited in place, and work continues in the same window.</text>
+
+            <path d="M0 117.5H900" stroke="#d9e0ea" stroke-width="1" stroke-dasharray="3 5"/>
+
+            <!-- lane B: session relay -->
+            <text x="0" y="142" class="mono" font-size="11" font-weight="600" letter-spacing="1.4" fill="#1d5fd6">SESSION RELAY</text>
+            <text x="120" y="142" font-size="12.5" fill="#626d80">many sessions; the agent decides when to hand off, what to pass on, and how wide to go</text>
+
+            <!-- session 1 -->
+            <rect x="0.5" y="222.5" width="112" height="48" rx="9" fill="#eef4ff" stroke="#8fb0ea" stroke-width="1.3"/>
+            <text x="56.5" y="243" text-anchor="middle" font-size="12.5" font-weight="600" fill="#14171d">session 1</text>
+            <rect x="12.5" y="253" width="88" height="5" rx="2.5" fill="#d5dfef"/>
+            <rect class="bar" data-t="1" x="12.5" y="253" width="55" height="5" rx="2.5" fill="#1d5fd6"/>
+
+            <!-- handoff 1 -->
+            <g data-t="6">
+              <path d="M119 246.5H157" stroke="#1d5fd6" stroke-width="1.5" fill="none"/><path d="M165 246.5l-9-4.5v9z" fill="#1d5fd6"/>
+              <path d="M132.5 215.5h9l5 5v14h-14z" fill="#fff6ea" stroke="#eba055" stroke-linejoin="round"/>
+              <path d="M141.5 215.5v5h5M135.5 225.5h8M135.5 229.5h8" fill="none" stroke="#eba055"/>
+              <text x="139.5" y="207" text-anchor="middle" font-size="11.5" fill="#626d80">note</text>
+            </g>
+
+            <!-- session 2 -->
+            <g data-t="7">
+              <rect x="166.5" y="222.5" width="112" height="48" rx="9" fill="#eef4ff" stroke="#8fb0ea" stroke-width="1.3"/>
+              <text x="222.5" y="243" text-anchor="middle" font-size="12.5" font-weight="600" fill="#14171d">session 2</text>
+              <rect x="178.5" y="253" width="88" height="5" rx="2.5" fill="#d5dfef"/>
+              <rect class="bar" x="178.5" y="253" width="40" height="5" rx="2.5" fill="#1d5fd6"/>
+              <text font-size="11.5" fill="#626d80"><tspan x="0" y="291">The agent ends a session when it chooses;</tspan><tspan x="0" y="306">the next starts from the task and the note.</tspan></text>
+            </g>
+
+            <!-- fork -->
+            <g data-t="10">
+              <g fill="none" stroke="#dd6b10" stroke-width="1.4">
+                <path d="M285 246.5C312 246.5 308 190.5 332 190.5"/><path d="M285 246.5H332"/><path d="M285 246.5C312 246.5 308 302.5 332 302.5"/>
+              </g>
+              <g fill="#dd6b10"><path d="M340 190.5l-9-4.5v9z"/><path d="M340 246.5l-9-4.5v9z"/><path d="M340 302.5l-9-4.5v9z"/></g>
+              <text x="396.5" y="160" text-anchor="middle" font-size="11.5" font-weight="600" fill="#a55410">or several at once</text>
+            </g>
+            <g data-t="11">
+              <g fill="#fff6ea" stroke="#eba055" stroke-width="1.3"><rect x="340.5" y="170.5" width="112" height="40" rx="8"/><rect x="340.5" y="226.5" width="112" height="40" rx="8"/><rect x="340.5" y="282.5" width="112" height="40" rx="8"/></g>
+              <g text-anchor="middle" font-size="12" fill="#14171d"><text x="396.5" y="187.5">attempt a</text><text x="396.5" y="243.5">attempt b</text><text x="396.5" y="299.5">attempt c</text></g>
+              <g fill="#f3dcc2"><rect x="352.5" y="195.5" width="88" height="5" rx="2.5"/><rect x="352.5" y="251.5" width="88" height="5" rx="2.5"/><rect x="352.5" y="307.5" width="88" height="5" rx="2.5"/></g>
+              <g fill="#dd6b10"><rect class="bar" x="352.5" y="195.5" width="62" height="5" rx="2.5"/><rect class="bar" x="352.5" y="251.5" width="33" height="5" rx="2.5"/><rect class="bar" x="352.5" y="307.5" width="48" height="5" rx="2.5"/></g>
+            </g>
+
+            <!-- join -->
+            <g data-t="14">
+              <g fill="none" stroke="#dd6b10" stroke-width="1.4">
+                <path d="M453 190.5C482 190.5 478 246.5 504 246.5"/><path d="M453 246.5H504"/><path d="M453 302.5C482 302.5 478 246.5 504 246.5"/>
+              </g>
+              <path d="M512 246.5l-9-4.5v9z" fill="#dd6b10"/>
+              <text x="486" y="180" text-anchor="middle" font-size="11.5" font-weight="600" fill="#a55410">join</text>
+            </g>
+
+            <!-- session 4 -->
+            <g data-t="15">
+              <rect x="512.5" y="222.5" width="112" height="48" rx="9" fill="#eef4ff" stroke="#8fb0ea" stroke-width="1.3"/>
+              <text x="568.5" y="243" text-anchor="middle" font-size="12.5" font-weight="600" fill="#14171d">session 4</text>
+              <rect x="524.5" y="253" width="88" height="5" rx="2.5" fill="#d5dfef"/>
+              <rect class="bar" x="524.5" y="253" width="44" height="5" rx="2.5" fill="#1d5fd6"/>
+              <text font-size="11.5" fill="#626d80"><tspan x="512" y="291">Every session works in a short, fresh context,</tspan><tspan x="512" y="306">however long the task has been running.</tspan></text>
+            </g>
+
+            <!-- handoff 2 -->
+            <g data-t="17">
+              <path d="M631 246.5H669" stroke="#1d5fd6" stroke-width="1.5" fill="none"/><path d="M677 246.5l-9-4.5v9z" fill="#1d5fd6"/>
+              <path d="M644.5 215.5h9l5 5v14h-14z" fill="#fff6ea" stroke="#eba055" stroke-linejoin="round"/>
+              <path d="M653.5 215.5v5h5M647.5 225.5h8M647.5 229.5h8" fill="none" stroke="#eba055"/>
+            </g>
+
+            <!-- session 5 -->
+            <g data-t="18">
+              <rect x="678.5" y="222.5" width="112" height="48" rx="9" fill="#eef4ff" stroke="#8fb0ea" stroke-width="1.3"/>
+              <text x="734.5" y="243" text-anchor="middle" font-size="12.5" font-weight="600" fill="#14171d">session 5</text>
+              <rect x="690.5" y="253" width="88" height="5" rx="2.5" fill="#d5dfef"/>
+              <rect class="bar" x="690.5" y="253" width="27" height="5" rx="2.5" fill="#1d5fd6"/>
+            </g>
+            <g data-t="20">
+              <path d="M797 246.5H835" stroke="#1d5fd6" stroke-width="1.5" fill="none"/><path d="M843 246.5l-9-4.5v9z" fill="#1d5fd6"/>
+              <text x="866" y="252" text-anchor="middle" font-size="20" fill="#14171d">&hellip;</text>
+            </g>
+
+            <!-- disk -->
+            <rect x="0.5" y="336.5" width="899" height="28" rx="8" fill="none" stroke="#c3cbd8" stroke-dasharray="4 4"/>
+            <text x="450" y="355" text-anchor="middle" font-size="12" fill="#626d80">On disk, outside every window: the notes and the full transcripts, read when a session needs them</text>
+          </svg>
+          </div>
+          <div class="schema-ctl">
+            <button type="button" class="replay" id="rl-replay">Replay</button>
+            <span class="schema-say">The bar inside each session shows how much of its token budget it used before handing off.</span>
+          </div>
+        </div>
+        <figcaption class="cap">Top: context management keeps one context and rewrites it when it fills. Bottom: Session Relay continues in fresh sessions of the same harness. At each handoff the agent passes on a short note; it can also hand off to several sessions at once and let the next session compare what they bring back. Schematic; box sizes and budget shares are illustrative.</figcaption>
+      </div>
+    </figure>
+  </div>
+</header>
+
+<div class="wrap post-grid">
+  <aside class="toc" aria-label="Contents">
+    <h2>Contents</h2>
+    <ol>
+      <li><a href="#in-short">In short</a></li>
+      <li><a href="#problem">Tasks that outgrow any window</a></li>
+      <li><a href="#method">Session Relay</a>
+        <ol>
+          <li><a href="#differs">How it differs</a></li>
+          <li><a href="#unify">One action, many shapes</a></li>
+        </ol>
+      </li>
+      <li><a href="#results">Results</a>
+        <ol>
+          <li><a href="#scores">Scores and cost</a></li>
+          <li><a href="#finding-1">A simple recipe is enough</a></li>
+          <li><a href="#finding-2">Why each method works</a></li>
+          <li><a href="#finding-3">Far from a human manager</a></li>
+          <li><a href="#beyond-context">Beyond context</a></li>
+        </ol>
+      </li>
+      <li><a href="#long-horizon">Long horizon &ne; long context</a></li>
+      <li><a href="#cite">Citation</a></li>
+    </ol>
+    <div class="toc-foot"><a href="../../../#work">&larr; Selected papers</a><a href="#main">&uarr; Back to top</a></div>
+  </aside>
+
+  <article class="prose">
+
+    <section class="tldr" id="in-short" aria-labelledby="in-short-h">
+      <h2 id="in-short-h">In short</h2>
+      <ul>
+        <li><strong>What remains hard.</strong> As agents get better at long tasks, the ones still out of reach have no natural end: open-ended discovery, scientific problems, software that takes months to build. No window holds such a task. People already finish this kind of work with today&rsquo;s agents, by running many sessions and managing them by hand.</li>
+        <li><strong>Session Relay.</strong> We propose a general way for an agent to take over that job. With one extra action on an unmodified harness, the agent decides, as a person would, when to end a session, what to pass on, and whether to continue in one fresh session or in several at once. This lets it work through tasks that a single session cannot finish.</li>
+        <li><strong>Long contexts are already handled well, and a simple recipe is enough.</strong> Given an unlimited context, the plain agent loop scores about the same as summarization and in-place context editing on TBLite. Relay, which has summarization as its lower bound, matched or beat both on coding, browsing, and long-document benchmarks, and led on the longest tasks: on 12-hour EdgeBench runs it reached 50 points after about 6 hours, against about 10 for the other two, with 36% less freshly computed input than context editing.</li>
+        <li><strong>Two properties we care about.</strong> The same action integrates common agent tricks (context management inside a session, parallel attempts, a check by a second session, a call to a stronger model). And since nothing in the model or the serving stack changes, Relay grows stronger with the backbone.</li>
+        <li><strong>Models are still far from managing sessions as a person does.</strong> They hand off almost only when they run out of room: 157 of 161 handoffs by Qwen3.8-27B came at 82&ndash;100% of the session budget, and 15 of 15 by gpt-6.1-sol at 90% or more. Parallel attempts are rare, and no model we tested steps back to re-examine its plan when progress stalls.</li>
+      </ul>
+    </section>
+
+    <h2 id="problem"><span class="no">01</span>Tasks that outgrow any window</h2>
+    <p class="lead">Agents keep getting better at long tasks. Context windows grow, and context management (compaction, summaries, or in-place context editing such as CLM <a class="cite" href="#ref-1">[1]</a>) fits more and more work into one window. Long-horizon benchmarks are saturating.</p>
+    <p>What will remain hard as this continues? We think it is the work that has no natural end. Open-ended discovery always leaves a better result to look for. A scientific problem runs from a question to a publishable result through months of experiments. Software such as an operating-system kernel or a browser, built from scratch, is far longer than anything a single run completes today. Let a task grow without bound and no window is large enough: any method that keeps one growing context must keep deciding what to forget. As a paradigm, context management eventually runs out.</p>
+    <p>Tasks like these already get done every day, by a person running many agent sessions. Anyone who does research with Claude Code or Codex, or develops and maintains software with them, does three things:</p>
+
+    <div class="trio">
+      <div class="cell"><h4>Split</h4><p>One piece of work per session, with a short brief, so that each piece sees only the context it needs.</p></div>
+      <div class="cell"><h4>Check</h4><p>Verify what comes back and update the plan, so that errors do not travel.</p></div>
+      <div class="cell"><h4>Decide</h4><p>Continue this conversation, start fresh, or try several in parallel, under a time and cost budget, to explore and to escape local optima.</p></div>
+    </div>
+
+    <p>Long-horizon success therefore has two parts: each piece of work must be solvable within one session, and someone must manage the sessions. The first part improves with every model generation. The second is still the human&rsquo;s job. We ask:</p>
+    <p class="q">Can an agent manage its own sessions, and spend its own context, the way a person does? And does that let it finish tasks that a single session cannot?</p>
+
+    <h3 id="two-questions">Session management asks a different question</h3>
+    <div class="table-wrap">
+      <div class="table-scroll">
+        <table class="data cmp">
+          <thead><tr><th></th><th>What it asks</th><th>What kind of problem it is</th></tr></thead>
+          <tbody>
+            <tr><th>Context management</th><td><em>What do I keep from the past?</em></td><td>Memory. A fixed rule can do it, for example a summary at 75% of the window.</td></tr>
+            <tr class="hl-blue"><th>Session management</th><td><em>What is the next piece of work, what does it need to know, how many tokens is it worth, and should there be one attempt or several?</em></td><td>Decisions under a budget. No fixed rule can make them.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <p>One test separates the two: <strong>even with lossless memory, these decisions remain.</strong> The failures we observed were of this kind. In one run the right document was returned 50 times and never opened. Across the 12-hour runs of our main model, 62 of 120 run-hours went to plateaus.</p>
+
+    <h2 id="method"><span class="no">02</span>Session Relay</h2>
+    <p class="lead">Session Relay is a thin layer on top of an unmodified agent harness: Codex, Claude Code, or a plain bash loop. It gives the agent one extra action, the handoff.</p>
+    <p>When the agent chooses, it writes a short note on where the task stands and ends its session. A fresh session of the same harness starts from the task and the note. The agent may hand off early, when a piece of work is finished, when it is stuck, or when it wants a second look. It may also hand off to several sessions at once, and their results all go to the session that follows. Each session has a token budget, and the harness steps in only when the budget runs out.</p>
+    <p>Everything else stays on disk, outside every window, where a later session can read it when needed. Every session therefore works at a context length where the model reasons well, and each piece of work carries only what it needs. Whatever a summary could keep, the note can keep, or deliberately drop.</p>
+    <p>The agent thus manages its sessions the way a person manages a coding agent, and this is what lets it work through tasks that no single session could finish. Nothing in the recipe is tied to a particular model, harness, or kind of task. The figure at the top of this post shows the two approaches side by side.</p>
+
+    <h3 id="differs">How it differs</h3>
+    <div class="trio">
+      <div class="cell"><span class="k">vs. compaction</span><p>A summary is lossy, irreversible, and written by rule when the window is full. Relay keeps everything outside the window, to be read when needed, and makes the boundary an action of the agent.</p></div>
+      <div class="cell"><span class="k">vs. CLM</span><p>Relay does no surgical editing of a long context, which spends the model&rsquo;s thinking on its own context and breaks the prefix cache. Keeping state is optional: a fresh start can beat remembering.</p></div>
+      <div class="cell"><span class="k">vs. multi-agent systems</span><p>There are no roles and no fixed topology: one generalist agent with one extra action, since a model must know how to do the work to manage it well. Chains, forks, checkers, and helpers are special cases.</p></div>
+    </div>
+    <p>The closest idea in spirit is Stateless Language Agents <a class="cite" href="#ref-2">[2]</a>, which rebuild a fresh context for every call to escape local optima in kernel optimization, with fixed roles and a fixed way of rebuilding each context. In relay, what the agent passes on decides what the system becomes: a summary, parallel attempts that a later session compares, a call to a stronger model, or a team without roles.</p>
+
+    <h3 id="unify">One action, many shapes</h3>
+    <p>Four things make the abstraction useful to us.</p>
+    <ul>
+      <li><strong>Memory becomes investment.</strong> Context management asks what to remember. Session management asks where the next tokens are best spent.</li>
+      <li><strong>The simple baselines are special cases.</strong> A relay that never hands off is the plain agent loop. A relay that hands off a summary at a fixed threshold is Summary. Summary is therefore relay&rsquo;s lower bound: a model that manages its sessions well should do at least as well.</li>
+      <li><strong>One action unifies many agent tricks.</strong> Compaction, context editing inside a session, best-of-<em>k</em>, self-verification, weak-to-strong routing, and multi-agent topologies are all ways of using the handoff (Figure 1).</li>
+      <li><strong>It grows stronger with the backbone.</strong> There is no custom serving, and the prefix cache stays intact. Nothing in the method competes with the model: any session can be handed to a stronger one, and as models get better at the work and at judging their own progress, the same mechanism returns more.</li>
+    </ul>
+
+    <figure class="fig-block wide" id="fig-1">
+      <div class="fig-title">What the handoff can express</div>
+      <div class="fig-sub">Each shape is a way of using the same action. Blue boxes are sessions; time runs left to right.</div>
+      <div class="shapes">
+        <div class="cell">
+          <svg viewBox="0 0 132 60" aria-hidden="true"><rect x="4.5" y="22.5" width="123" height="16" rx="4" fill="#dbe7fb" stroke="#8fb0ea"/></svg>
+          <h4>Never hand off</h4><p>The plain agent loop (Base).</p>
+        </div>
+        <div class="cell">
+          <svg viewBox="0 0 132 60" aria-hidden="true"><g fill="#dbe7fb" stroke="#8fb0ea"><rect x="4.5" y="22.5" width="25" height="16" rx="4"/><rect x="37.5" y="22.5" width="25" height="16" rx="4"/><rect x="70.5" y="22.5" width="25" height="16" rx="4"/><rect x="103.5" y="22.5" width="24" height="16" rx="4"/></g><path d="M29.5 30.5h8M62.5 30.5h8M95.5 30.5h8" stroke="#8b95a7" stroke-width="1.2"/></svg>
+          <h4>Hand off by rule</h4><p>A summary at a fixed threshold (compaction).</p>
+        </div>
+        <div class="cell">
+          <svg viewBox="0 0 132 60" aria-hidden="true"><path d="M29.5 30.5L53.5 12.5M29.5 30.5H53.5M29.5 30.5L53.5 48.5M78.5 12.5L103.5 30.5M78.5 30.5H103.5M78.5 48.5L103.5 30.5" stroke="#8b95a7" stroke-width="1.2" fill="none"/><g fill="#dbe7fb" stroke="#8fb0ea"><rect x="4.5" y="22.5" width="25" height="16" rx="4"/><rect x="103.5" y="22.5" width="24" height="16" rx="4"/></g><g fill="#fde2c4" stroke="#eba055"><rect x="53.5" y="6.5" width="25" height="12" rx="3.5"/><rect x="53.5" y="24.5" width="25" height="12" rx="3.5"/><rect x="53.5" y="42.5" width="25" height="12" rx="3.5"/></g></svg>
+          <h4>Go wide, then join</h4><p>Best-of-<em>k</em> and self-verification, one session at a time.</p>
+        </div>
+        <div class="cell">
+          <svg viewBox="0 0 132 60" aria-hidden="true"><path d="M29.5 30.5h8M62.5 30.5h8M95.5 30.5h8" stroke="#8b95a7" stroke-width="1.2"/><g fill="#dbe7fb" stroke="#8fb0ea"><rect x="4.5" y="22.5" width="25" height="16" rx="4"/><rect x="37.5" y="22.5" width="25" height="16" rx="4"/><rect x="103.5" y="22.5" width="24" height="16" rx="4"/></g><rect x="70.5" y="17.5" width="25" height="26" rx="5" fill="#1d5fd6" stroke="#1d5fd6"/></svg>
+          <h4>Ask a stronger model</h4><p>Weak-to-strong routing, used when the agent is stuck.</p>
+        </div>
+        <div class="cell">
+          <svg viewBox="0 0 132 60" aria-hidden="true"><path d="M29.5 30.5L53.5 15.5M29.5 30.5L53.5 45.5M78.5 15.5L103.5 30.5M78.5 45.5L103.5 30.5" stroke="#8b95a7" stroke-width="1.2" fill="none"/><g fill="#dbe7fb" stroke="#8fb0ea"><rect x="4.5" y="22.5" width="25" height="16" rx="4"/><rect x="103.5" y="22.5" width="24" height="16" rx="4"/></g><rect x="53.5" y="8.5" width="25" height="14" rx="3.5" fill="#cfeeea" stroke="#0b9488"/><rect x="53.5" y="38.5" width="25" height="14" rx="3.5" fill="#fde2c4" stroke="#eba055"/></svg>
+          <h4>Give different briefs</h4><p>A team with no fixed roles.</p>
+        </div>
+      </div>
+      <figcaption><b>Figure 1.</b> Five uses of one action. Context management inside a session is whatever the agent does between two handoffs, so it fits in every shape.</figcaption>
+    </figure>
+
+    <h2 id="results"><span class="no">03</span>Results</h2>
+    <p><strong>Setup.</strong> All main comparisons use Qwen3.8-27B with thinking on, in one bash-loop harness, with identical task prompts. Budgets, output caps, and step limits are CLM&rsquo;s own settings throughout <a class="cite" href="#ref-1">[1]</a>. We compare four ways of handling a task that does not fit in one window:</p>
+    <ul>
+      <li><strong>Base</strong>: the plain agent loop. As defined in prior work, the run ends when the context reaches the budget.</li>
+      <li><strong>Summary</strong>: summarize when the context reaches 75% of the budget, and continue.</li>
+      <li><strong>CLM</strong>: in-place context editing <a class="cite" href="#ref-1">[1]</a>.</li>
+      <li><strong>Relay</strong>: ours.</li>
+    </ul>
+    <p>To study how different models manage their sessions (<a class="tl" href="#finding-3">Finding 3</a>), we also run two GPT models, gpt-6-luna and gpt-6.1-sol, under Codex.</p>
+
+    <h3 id="scores"><span class="kicker">Overview</span>Scores and cost</h3>
+
+    <figure class="fig-block" id="fig-2">
+      <div id="c-scores"></div>
+      <figcaption><b>Figure 2.</b> Scores on the five benchmarks. Relay is at or above in-place context editing on every one, and the top score always goes to relay or to Summary. Base stops when its context reaches the budget, except on TBLite, where we let it run with no budget; it has no ProgramBench run. Hover for the numbers.</figcaption>
+    </figure>
+
+    <div class="table-wrap" id="tab-scores">
+      <div class="table-title">Table 1. Scores</div>
+      <div class="table-sub">Higher is better. Bold marks the best score in each row.</div>
+      <div class="table-scroll">
+        <table class="data">
+          <thead><tr><th>Benchmark</th><th class="num">Base</th><th class="num">Summary</th><th class="num">CLM</th><th class="num">Relay<small>ours</small></th></tr></thead>
+          <tbody>
+            <tr><th>TBLite<small>coding &middot; 30K budget &middot; 40 tasks</small></th><td class="num">0.790&Dagger;</td><td class="num best">0.863</td><td class="num">0.815</td><td class="num">0.855</td></tr>
+            <tr><th>LongBench v2<small>long documents &middot; 32K budget &middot; 100 questions</small></th><td class="num">63.0&dagger;</td><td class="num">75.0</td><td class="num">73.0</td><td class="num best">77.0</td></tr>
+            <tr><th>EdgeBench, mean of 2 runs<small>open-ended discovery &middot; 64K budget &middot; 12 h per task &middot; 5 tasks</small></th><td class="num">30.6&dagger;</td><td class="num">53.6</td><td class="num">55.2</td><td class="num best">58.5</td></tr>
+            <tr><th>EdgeBench, best run per task<small>the same runs</small></th><td class="num">30.6&dagger;</td><td class="num">59.4</td><td class="num">61.8</td><td class="num best">64.0 <span class="mut">(66.2*)</span></td></tr>
+            <tr><th>BrowseComp-Plus<small>browsing &middot; 32K budget &middot; 50 questions</small></th><td class="num">12.0&dagger;</td><td class="num best">70.0</td><td class="num">66.0</td><td class="num">67.0</td></tr>
+            <tr><th>ProgramBench, pilot<small>coding &middot; 64K budget, 250 steps &middot; 4 tasks</small></th><td class="num mut">n/a</td><td class="num">0.04</td><td class="num">0.49</td><td class="num best">0.63</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="table-note">&dagger; Base as defined in prior work: the run ends when the context reaches the budget. &Dagger; On TBLite we let Base run with no budget. * With a third relay run counted.</p>
+    </div>
+
+    <figure class="fig-block wide" id="fig-3">
+      <button class="frame" data-full="fig/edgebench-curves.png" data-cap="Figure 3. EdgeBench with Qwen3.8-27B, 64K context budget, 12 hours per task. Left: best score so far, averaged over the five tasks and two runs (band: range of the runs). Right: best run per task." aria-label="Enlarge figure 3">
+        <img src="fig/edgebench-curves.png" width="1575" height="585" loading="lazy" alt="EdgeBench with Qwen3.8-27B, 64K budget, 12 hours: best score so far against hours. Mean over runs: Relay 58.5, CLM 55.2, Summary 53.6, Base 30.6. Best run per task: Relay 64.0, CLM 61.8, Summary 59.4, Base 30.6.">
+      </button>
+      <figcaption><b>Figure 3.</b> EdgeBench, Qwen3.8-27B, 64K context budget, 12 hours per task. Left: best score so far, averaged over the five tasks and two runs (band: range of the runs). Right: best run per task. Relay leads for most of the 12 hours and reaches 50 points after about 6; CLM and Summary need about 10. Base stops when its context reaches the budget. Select the figure to enlarge it.</figcaption>
+    </figure>
+
+    <div class="table-wrap" id="tab-cost">
+      <div class="table-title">Table 2. Cost per task</div>
+      <div class="table-sub">Freshly computed tokens approximate the linear term of FLOPs when the prefix is reused.</div>
+      <div class="table-scroll">
+        <table class="data">
+          <thead><tr><th></th><th class="num">Base</th><th class="num">Summary</th><th class="num">CLM</th><th class="num">Relay</th></tr></thead>
+          <tbody>
+            <tr><th>TBLite: freshly computed tokens (K)</th><td class="num">72.8</td><td class="num">79.6</td><td class="num">94.8</td><td class="num">89.5</td></tr>
+            <tr><th>TBLite: wall clock (minutes)</th><td class="num">36.4</td><td class="num">29.3</td><td class="num">25.8</td><td class="num">28.3</td></tr>
+            <tr><th>EdgeBench: freshly computed input (M tokens)</th><td class="num mut">n/a</td><td class="num">0.78</td><td class="num">1.47</td><td class="num">0.94</td></tr>
+            <tr><th>EdgeBench: turns that produce no command</th><td class="num mut">n/a</td><td class="num">7</td><td class="num">31&ndash;73</td><td class="num">4&ndash;5</td></tr>
+            <tr><th>EdgeBench: scores submitted by the agent itself</th><td class="num mut">n/a</td><td class="num">7&ndash;11</td><td class="num">9&ndash;13</td><td class="num">11&ndash;17</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="table-note">EdgeBench rows are per task over 12 hours, with the same amount of output for every method.</p>
+    </div>
+
+    <h3 id="finding-1"><span class="kicker">Finding 1</span>Models already handle long contexts well, and a simple recipe is enough</h3>
+
+    <h4>The plain loop with a long context is a strong baseline</h4>
+    <p>Nearly all prior work on context management makes its Base stop when the context reaches the budget. We deliberately let Base run with an unlimited context on TBLite. It <strong>scores the same</strong> as the managed methods: 0.79&ndash;0.83, against 0.82&ndash;0.86.</p>
+    <p>Two things follow. A baseline deserves careful tuning before a method is credited. And a mechanically fixed budget will age as effective context grows, so the model should set each session&rsquo;s budget by its own ability. What relay buys over Base on TBLite is cost: 22% less wall-clock time (28 against 36 minutes), because an unmanaged long context drifts into turns of thinking with no action.</p>
+
+    <h4>A handoff, or a one-line summary, matches elaborate context editing</h4>
+    <p>On all five benchmarks the top score goes to one of the two simple recipes: to relay on LongBench v2, EdgeBench, and the ProgramBench pilot, and to Summary on TBLite and BrowseComp-Plus, where relay follows by 0.008 and by 3 points. Relay is at or above CLM on every benchmark. Summary is the simplest relay, a handoff made by rule, so we read the two together: a simple recipe is enough, and the version in which the agent makes the decisions is the one that leads as tasks get longer.</p>
+    <p>The simple recipes are also cheaper. Relay computes 6% fewer fresh tokens than CLM on TBLite and 36% less input on EdgeBench, and Summary is the cheapest everywhere. On this model, CLM mostly ends up rewriting its whole context into a summary: 54 of its 108 large edits keep no earlier tool output. The operation is the same, and CLM pays for it with rollbacks and idle turns.</p>
+    <p>BrowseComp-Plus is the closest race: Summary 70.0, relay 67.0, CLM 66.0. Under CLM&rsquo;s settings, one search result takes a sixth of the 32K budget, so every method crosses about six boundaries per question, and what each method carries across a boundary matters more here than anywhere else.</p>
+
+    <h4>The longer the task, the more relay leads</h4>
+    <p>EdgeBench runs each task for 12 hours, roughly 10&ndash;20 context-fulls per run. Relay leads on every view of these runs.</p>
+
+    <figure class="fig-block" id="fig-4">
+      <div class="fig-title">EdgeBench after 12 hours, three views</div>
+      <div class="fig-sub">Score out of 100, Qwen3.8-27B, five tasks and two runs per method.</div>
+      <div class="hbars">
+        <div class="hb-group">Mean of two runs</div>
+        <span class="hb-name">Relay</span><span class="hb-track"><span class="hb-fill" style="--w:83.57%;--c:#1d5fd6"></span></span><span class="hb-val">58.5</span>
+        <span class="hb-name">CLM</span><span class="hb-track"><span class="hb-fill" style="--w:78.86%;--c:#dd6b10"></span></span><span class="hb-val">55.2</span>
+        <span class="hb-name">Summary</span><span class="hb-track"><span class="hb-fill" style="--w:76.57%;--c:#0b9488"></span></span><span class="hb-val">53.6</span>
+        <div class="hb-group">Best run per task</div>
+        <span class="hb-name">Relay</span><span class="hb-track"><span class="hb-fill" style="--w:91.43%;--c:#1d5fd6"></span></span><span class="hb-val">64.0</span>
+        <span class="hb-name">CLM</span><span class="hb-track"><span class="hb-fill" style="--w:88.29%;--c:#dd6b10"></span></span><span class="hb-val">61.8</span>
+        <span class="hb-name">Summary</span><span class="hb-track"><span class="hb-fill" style="--w:84.86%;--c:#0b9488"></span></span><span class="hb-val">59.4</span>
+        <div class="hb-group">Lowest task score over both runs</div>
+        <span class="hb-name">Relay</span><span class="hb-track"><span class="hb-fill" style="--w:72.57%;--c:#1d5fd6"></span></span><span class="hb-val">50.8</span>
+        <span class="hb-name">CLM</span><span class="hb-track"><span class="hb-fill" style="--w:25.29%;--c:#dd6b10"></span></span><span class="hb-val">17.7</span>
+        <span class="hb-name">Summary</span><span class="hb-track"><span class="hb-fill" style="--w:49.71%;--c:#0b9488"></span></span><span class="hb-val">34.8</span>
+      </div>
+      <figcaption><b>Figure 4.</b> Three readings of the same EdgeBench runs. Bars share one scale, from 0 to 70 points. The gap is largest on the worst case: relay&rsquo;s weakest task still scores 50.8.</figcaption>
+    </figure>
+
+    <ul>
+      <li><strong>Final score.</strong> Mean of two runs: 58.5, against 55.2 (CLM) and 53.6 (Summary). Best run per task: 64.0, against 61.8 and 59.4.</li>
+      <li><strong>Anytime.</strong> Relay reaches 50 points after about 6 hours; the other two after about 10 (Figure 3).</li>
+      <li><strong>Stability.</strong> Relay&rsquo;s lowest task score over both runs is 50.8; Summary&rsquo;s is 34.8 and CLM&rsquo;s 17.7.</li>
+      <li><strong>Per task.</strong> Relay holds the best run on 4 of 5 tasks when its third run is counted, two of them by under a point. With two runs each: relay 2, CLM 2, Summary 1.</li>
+    </ul>
+    <p>Run-to-run spread on a single task is 11&ndash;13 points, so we read these numbers as a consistent direction and make no claim of a significant gap on any one task. The direction is the one the motivation predicts: the longer the task, the more it pays to organize work across sessions. The pieces of a large task are often loosely related, so a fresh session need not &ldquo;attend to the right patches&rdquo; of an ever longer context.</p>
+
+    <h3 id="finding-2"><span class="kicker">Finding 2</span>Why each method works, and where it breaks</h3>
+    <p>To see the mechanisms behind the scores, we read 35 twelve-hour EdgeBench trajectories in full.</p>
+
+    <h4>Relay</h4>
+    <ul>
+      <li><strong>A brief travels well.</strong> A handoff written as <em>one thing, how to verify it, and the number to beat</em> is executed exactly by the next session (20.0 &rarr; 41.7; 42.6 &rarr; 58.9; 51.8 &rarr; 70.4 over five sessions).</li>
+      <li><strong>A fresh session sees what a full one cannot.</strong> A bug that two sessions at 80&ndash;90% context had missed was spotted at 14% context, in the third call.</li>
+      <li><strong>State lives outside the window.</strong> Nothing is lost to a rollback, and old transcripts act as a backup: an overwritten best version was rebuilt &ldquo;down to the digit.&rdquo;</li>
+      <li><strong>No thinking is spent on editing context.</strong> Relay has 4&ndash;5 turns per task without a command, against 31&ndash;73 for CLM.</li>
+    </ul>
+    <p>Relay is weakest when a verdict crosses the boundary without its evidence, or when the boundary costs more than the unit of work. Evidence is recognized while it is being read. What crosses a handoff is the verdict, and the document stays behind: a page noted as &ldquo;junk&rdquo; is still junk to the next session.</p>
+
+    <h4>Summary and CLM</h4>
+    <div class="duo-cards">
+      <div class="cell"><h4>Summary</h4><p><b>Works</b> because its state is small, is rewritten every time, and feels no budget pressure: it reads evidence in full and acts on a hit at once. <b>Breaks</b> because nothing ever closes a piece of work. We saw stalls of 7&ndash;9 hours with the summary carried over 88&ndash;100% verbatim.</p></div>
+      <div class="cell"><h4>CLM</h4><p><b>Works</b> because the latest turns stay in view, so a wrong step can be contradicted at once. <b>Breaks</b> because editing a long context is itself hard (in one run, 49 rollbacks, and 6 of 10.7 model-hours spent on turns that were later removed), and because rewriting a context does not bring a second look: 11 hours at the same score after 13 full rewrites.</p></div>
+    </div>
+
+    <div class="callout warm">
+      <span class="label">Common to all three: anchoring</span>
+      <p>A belief written into the state, whether notes, a summary, or an edited context, is carried forward and never tested again. &ldquo;DO NOT RETRY,&rdquo; &ldquo;CURRENT BUG,&rdquo; and &ldquo;promote only after <span class="nw">local score = 100</span>&rdquo; appear in every version of one run&rsquo;s notes for nine hours. Every real change of course we found, 15 in all, was triggered by a fresh judge result or tool output. None came from re-reading the state.</p>
+      <p><strong>Progress on long tasks comes from outside signal, and the state mechanism decides how much of that signal is wasted.</strong></p>
+    </div>
+
+    <h3 id="finding-3"><span class="kicker">Finding 3</span>Models are far from managing sessions like a person, and stronger models get closer</h3>
+    <p>Relay is also a probe. Give a model the freedom to manage its own sessions, and its trajectories show how much of that ability it has. We ran three models under the same protocol and the same instructions on EdgeBench. The clearest pattern is where in a session the handoffs happen.</p>
+
+    <figure class="fig-block" id="fig-5">
+      <div class="fig-title">Models hand off when they run out of room</div>
+      <div class="fig-sub">Where handoffs fall within the session budget, EdgeBench. The dark band holds the share of handoffs given on the right.</div>
+      <div class="zones">
+        <span class="z-name">Qwen3.8-27B</span>
+        <span class="z-track"><span class="z-zone" style="--l:82%;--w:18%"></span></span>
+        <span class="z-val">157 of 161<small>at 82&ndash;100% of the budget</small></span>
+        <span class="z-name">gpt-6-luna</span>
+        <span class="z-track"><span class="z-zone soft" style="--l:0%;--w:75%"></span><span class="z-zone" style="--l:75%;--w:25%"></span></span>
+        <span class="z-val">42 of 57<small>at 75&ndash;100%; 15 earlier</small></span>
+        <span class="z-name">gpt-6.1-sol</span>
+        <span class="z-track"><span class="z-zone" style="--l:90%;--w:10%"></span></span>
+        <span class="z-val">15 of 15<small>at 90&ndash;100% of the budget</small></span>
+        <span class="z-axis"><span>session starts</span><span>half the budget</span><span>budget runs out</span></span>
+      </div>
+      <figcaption><b>Figure 5.</b> A person ends a session when a piece of work is done, wherever that falls. The models end theirs at the wall: 157 of 161 handoffs by Qwen3.8-27B and all 15 by gpt-6.1-sol came in the last stretch of the budget. Only gpt-6-luna handed off earlier with any regularity (15 of 57, the lighter band), each time right after a measured gain.</figcaption>
+    </figure>
+
+    <div class="table-wrap wide" id="tab-models">
+      <div class="table-title">Table 3. Session management by model</div>
+      <div class="table-sub">Each row is something a person managing sessions does. Same protocol and instructions, EdgeBench.</div>
+      <div class="table-scroll">
+        <table class="data roomy">
+          <thead><tr><th>A person managing sessions&hellip;</th><th>Qwen3.8-27B</th><th>gpt-6-luna</th><th>gpt-6.1-sol</th></tr></thead>
+          <tbody>
+            <tr><th><em>Split:</em> ends a session when<br>a piece of work is done</th><td>No: 157 of 161 handoffs at 82&ndash;100% of the budget (&ldquo;out of room&rdquo;)</td><td>Partly: 15 of 57 handoffs below 75%, each right after a measured gain</td><td>No: 15 of 15 at 90% or more</td></tr>
+            <tr><th><em>Decide:</em> tries several in<br>parallel when unsure</th><td>Never: 0 of the 324 sessions in which it was offered</td><td>Twice, without assigning directions</td><td class="best">3 times in 19 sessions: a different direction per branch, a time budget, and merge criteria</td></tr>
+            <tr><th><em>Check:</em> verifies what<br>comes back</th><td>Checks files and scores; conclusions go unchecked</td><td>Same</td><td>Compares branches on the same cases before merging</td></tr>
+            <tr><th><em>Decide:</em> steps back when<br>progress stalls</th><td>Never: 16 plateaus, 62 of 120 run-hours</td><td>Never: 25 sessions at the same score</td><td>Never: 7 sessions at the same score</td></tr>
+            <tr><th><em>Decide:</em> plans around<br>the total budget</th><td>No</td><td>No</td><td>Once (&ldquo;&le; ~90 min per branch &hellip; leaving time in the 6 h run&rdquo;)</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <p>The frontier model is the only one that planned its parallel work. This is gpt-6.1-sol handing off at the end of its first session:</p>
+    <blockquote class="paper">
+      <p>&ldquo;I am yielding 3 branches for different directions &hellip; If a later merger session: compare branch deliverables on consistent seeds/runtime, combine best ideas if useful &hellip; Do not assume the most complex algorithm is best.&rdquo;</p>
+      <footer>gpt-6.1-sol, first session. The merging session did exactly that.</footer>
+    </blockquote>
+    <p><strong>Better models make better use of the mechanism.</strong> The weaker GPT model hands over on its own, and the frontier one schedules parallel work. On short tasks that fit one window, neither bothered, and neither needed to. Our reading is that Qwen behaves like a model tuned to solve benchmark tasks in one go, while the broader training of the GPT models shows up as more human-like decisions that weigh several objectives. All three still fall short of a person in the same way: none steps back when progress stalls.</p>
+
+    <h4>Missed chances are easy to find</h4>
+    <p>Four examples from the Qwen3.8-27B trajectories, one for each decision a person would have made.</p>
+    <ul>
+      <li><strong>Should have ended.</strong> An improvement measured at 48% context was not submitted. Fifteen more calls of tuning and 3 rollbacks followed, and the file was broken when the budget ran out.</li>
+      <li><strong>Should have had more room.</strong> 47% of a session&rsquo;s output went into a rollback loop at the wall. Its successor used 74% of its budget to get back to the same edit.</li>
+      <li><strong>Should have gone wide.</strong> Eight independent targets were worked on one at a time (best per target across runs: 74.6; any single run: 46&ndash;54). A design question was settled by assertion, when one command would have answered it 5.5 hours and 171K tokens earlier.</li>
+      <li><strong>Should have stepped back.</strong> Four consecutive handoffs said &ldquo;design finalised, next session implements.&rdquo; No code was written for 6 hours.</li>
+    </ul>
+    <p>What models show today is discipline <em>within</em> a session (notes, re-checking state, tidy handoffs), with few decisions <em>between</em> sessions.</p>
+
+    <h3 id="beyond-context"><span class="kicker">Bonus</span>What the session structure buys beyond context</h3>
+    <p>Once work is organized in sessions, several things that usually need their own machinery come for free.</p>
+
+    <div class="table-wrap" id="tab-bonus">
+      <div class="table-title">Table 4. Three uses of the session structure</div>
+      <div class="table-sub">Tasks solved without and with the session structure.</div>
+      <div class="table-scroll">
+        <table class="data roomy">
+          <thead><tr><th>Use</th><th>Setting</th><th class="num">Before</th><th class="num">With relay</th></tr></thead>
+          <tbody>
+            <tr><th>A relay race for a weaker model</th><td>gpt-6-luna on TB2.1, tasks solved</td><td class="num">7 / 16</td><td class="num best">12 / 16</td></tr>
+            <tr><th>Asking a stronger model when stuck</th><td>hard tasks solved</td><td class="num">2 / 9</td><td class="num best">23 / 36</td></tr>
+            <tr><th>Three parallel sessions and a join</th><td>gpt-6-luna on hard tasks, solved out of 12</td><td class="num">5.4</td><td class="num best">8.0</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <ul>
+      <li><strong>For a weaker model, it is a relay race.</strong> &ldquo;I give up&rdquo; becomes &ldquo;the next session continues.&rdquo;</li>
+      <li><strong>A weak model can ask a stronger one, and asks only when stuck.</strong> It made requests on 1 of 7 easy tasks and on 29 of 36 hard ones.</li>
+      <li><strong>Test-time scaling at the level of sessions.</strong> With three parallel sessions and a join, a single branch passes 55%, any of the three 88%, and the joined result 94%.</li>
+      <li><strong>It also serves the frontier model, where attempts differ and a judge can choose.</strong> On short tasks there is no gain, because gpt-6.1-sol&rsquo;s errors are confident and deterministic: every failed run ends with a completion claim, and 13 of 17 parallel triples were identical. On long open-ended tasks it chose width by itself. Three branches and a merge reached <strong>77.5</strong> on <code>ad_placement</code> within 45 minutes, where the best Qwen run of any method reached 68.1 in 12 hours. Two workers on independent targets plus a merge took <code>schemathesis</code> from 0.40 to 0.61. This last part is early evidence, from one short run per task.</li>
+    </ul>
+
+    <h2 id="long-horizon"><span class="no">04</span>Long horizon &ne; long context</h2>
+    <p class="lead">Surviving the window is solved by any simple rule, and by larger windows. What remains is deciding: when to test a belief again, when to change course, and how to spend the budget.</p>
+    <p>The failures we saw happened with the evidence in view, so a better memory would not have prevented them. The largest jumps came from one reframing in one short session (19.8 &rarr; 57.7 in about 14K tokens), with nothing more remembered than before. For the same reason we think long-horizon ability should be measured as the whole curve of score against budget, of which the final score is one point: &ldquo;expertise is accuracy across inference budgets&rdquo; <a class="cite" href="#ref-3">[3]</a>.</p>
+    <div class="callout warm">
+      <span class="label">Takeaway</span>
+      <p>Fresh sessions kept pace with a single managed context on most benchmarks, and helped most on the longest tasks. The mechanism is one action: it absorbs the usual agent tricks, and it improves whenever the model does. Managing sessions well is a separate ability, and today&rsquo;s models have little of it. They hand off when they run out of room, they rarely try in parallel, and they do not step back on a plateau.</p>
+    </div>
+    <p>The trajectories also gave us a catalogue of failure modes that a final score hides: beliefs that are written down once and never tested again, completion claims made with full confidence, hours spent tuning after the last real gain, and plans that ignore the remaining budget. A long task may be easier to understand session by session than as one ever longer context.</p>
+
+    <div class="endmatter">
+      <h2 id="ack">Acknowledgments</h2>
+      <p>This is joint work with <a class="tl" href="https://azanette.com/" target="_blank" rel="noopener">Prof. Andrea Zanette</a> at Carnegie Mellon University, who advised the project throughout.</p>
+
+      <h2 id="cite">Citation</h2>
+      <p>If you find this useful, please cite it as:</p>
+      <div class="bibbox"><button class="copy">Copy</button><pre>@misc{liang2026sessionrelay,
+  title        = {When the Task Outgrows Any Context Window:
+                  From Context Management to Session Management},
+  author       = {Liang, Zhiqi and Zanette, Andrea},
+  year         = {2026},
+  howpublished = {Research blog},
+  url          = {https://zkadelzq.github.io/blog/2026/session-relay/}
+}</pre></div>
+
+      <h2 id="refs">References</h2>
+      <ol class="refs">
+        <li id="ref-1">Rulin Shao, Shannon Zejiang Shen, Junjie Oscar Yin, et al. Context Language Models. <a href="https://arxiv.org/abs/2609.37725" target="_blank" rel="noopener">arXiv:2609.37725</a>, 2026.</li>
+        <li id="ref-2">Qizheng Zhang, Changxiu Ji, Isaac Sun, et al. Stateless Language Agents: Scaling Long-Horizon Automated Research. <a href="https://arxiv.org/abs/2610.07625" target="_blank" rel="noopener">arXiv:2610.07625</a>, 2026.</li>
+        <li id="ref-3">Omar Khattab. AI at the Last Mile. Talk at the MOSS workshop, COLM 2026.</li>
+      </ol>
+
+      <div class="post-nav">
+        <a class="prev" href="../continual-stream/"><span class="dir">&larr; Previous</span><span class="ttl">Can One Model Keep Learning from a Stream of Pretraining and Post-Training Data?</span></a>
+        <a class="next" href="../../../#work"><span class="dir">Back &rarr;</span><span class="ttl">Selected papers</span></a>
+      </div>
+    </div>
+  </article>
+</div>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>&copy; 2026 Zhiqi Liang &middot; San Diego, California</span>
+    <span><a href="../../../">Home</a> &middot; <a href="../../../#work">Research</a> &middot; <a href="#main">Back to top &uarr;</a></span>
+  </div>
+</footer>
+
+<div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Figure" hidden>
+  <button class="lb-close" id="lbClose" aria-label="Close">&times;</button>
+  <figure><img id="lbImg" alt=""><figcaption id="lbCap"></figcaption></figure>
+</div>
+
+<script src="../../../assets/js/site.js" defer></script>
+<script src="../../../assets/js/charts.js" defer></script>
+<script src="../../../assets/js/article.js" defer></script>
+<script src="page.js" defer></script>
+</body>
+</html>

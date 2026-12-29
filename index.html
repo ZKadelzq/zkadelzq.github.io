@@ -1,0 +1,886 @@
+<!doctype html>
+<html lang="en" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Zhiqi Liang</title>
+<meta name="description" content="Zhiqi Liang is a master's student in Computer Science at UC San Diego, working on long-horizon agents and continual learning for language models.">
+<meta property="og:title" content="Zhiqi Liang">
+<meta property="og:description" content="Master's student in Computer Science at UC San Diego. Long-horizon agents and continual learning for language models.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://zkadelzq.github.io/">
+<link rel="canonical" href="https://zkadelzq.github.io/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231d5fd6'/%3E%3Ctext x='32' y='43' font-family='Helvetica,Arial,sans-serif' font-size='30' font-weight='700' fill='%23fff' text-anchor='middle'%3EZL%3C/text%3E%3C/svg%3E">
+<link rel="preload" href="assets/fonts/HankenGrotesk-var-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/css/site.css">
+<script>document.documentElement.classList.remove('no-js');</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<nav class="nav" id="nav" aria-label="Primary">
+  <div class="wrap">
+    <a class="brand" href="#about">Zhiqi Liang</a>
+    <button class="nav-toggle" id="navToggle" aria-label="Open menu" aria-expanded="false" aria-controls="navLinks">
+      <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 6.5h16M3 11h16M3 15.5h16"/></svg>
+    </button>
+    <div class="nav-links" id="navLinks">
+      <a href="#about" data-sec="about">About</a>
+      <a href="#research" data-sec="research">Research</a>
+      <a href="#notes" data-sec="notes">Notes</a>
+      <a href="#education" data-sec="education">Education</a>
+      <a href="#teaching" data-sec="teaching">Teaching &amp; Service</a>
+      <a href="#honors" data-sec="honors">Honors</a>
+      <a href="#beyond" data-sec="beyond">Beyond</a>
+    </div>
+  </div>
+</nav>
+
+<main id="main">
+
+<!-- ============================================================ HERO -->
+<header class="hero" id="about">
+  <div class="hero-bg" aria-hidden="true"></div>
+  <div class="wrap hero-grid">
+    <aside class="hero-side">
+      <img class="portrait" src="assets/img/zhiqi-liang.jpg" width="268" height="300" alt="Portrait of Zhiqi Liang">
+      <div class="hero-meta">
+        <ul class="social" aria-label="Links">
+          <li><a id="mail" href="#about" aria-label="Email" title="Email: zhl210 [at] ucsd.edu" data-u="zhl210" data-d="ucsd.edu">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#e0453a" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.6"/><path d="m3.8 7.4 8.2 6 8.2-6"/></svg></a></li>
+          <li><a href="https://scholar.google.com/citations?user=3UtPqlwAAAAJ" target="_blank" rel="noopener" aria-label="Google Scholar" title="Google Scholar">
+            <svg viewBox="0 0 24 24" fill="#4285f4"><path d="M5.242 13.769 0 9.5 12 0l12 9.5-5.242 4.269C17.548 11.249 14.978 9.5 12 9.5c-2.977 0-5.548 1.748-6.758 4.269zM12 10a7 7 0 1 0 0 14 7 7 0 0 0 0-14z"/></svg></a></li>
+          <li><a href="https://github.com/ZKadelzq" target="_blank" rel="noopener" aria-label="GitHub" title="GitHub">
+            <svg viewBox="0 0 24 24" fill="#181717"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg></a></li>
+          <li><a href="https://x.com/zkadelzq" target="_blank" rel="noopener" aria-label="X" title="X">
+            <svg viewBox="0 0 24 24" fill="#000"><path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"/></svg></a></li>
+          <li><a href="https://www.linkedin.com/in/zhiqi-liang-6a0446341" target="_blank" rel="noopener" aria-label="LinkedIn" title="LinkedIn">
+            <svg viewBox="0 0 24 24" fill="#0a66c2"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 0 1-2.063-2.065 2.064 2.064 0 1 1 2.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg></a></li>
+        </ul>
+        <ul class="orgs">
+          <li><img src="assets/img/logos/ucsd.png" width="42" height="42" alt=""><a href="https://cse.ucsd.edu/" target="_blank" rel="noopener"><b>UC San Diego</b><span>M.S. student, Computer Science</span></a></li>
+          <li><img src="assets/img/logos/cmu.png" width="42" height="42" alt=""><a href="https://www.cmu.edu/" target="_blank" rel="noopener"><b>Carnegie Mellon University</b><span>Research intern</span></a></li>
+        </ul>
+      </div>
+    </aside>
+
+    <div class="hero-main">
+      <h1>Zhiqi Liang</h1>
+      <p>I am a master&rsquo;s student in Computer Science at <a href="https://cse.ucsd.edu/" target="_blank" rel="noopener">UC San Diego</a>, advised by <a href="https://cseweb.ucsd.edu/~jmcauley/" target="_blank" rel="noopener">Prof. Julian McAuley</a> and <a href="https://zhiting.ucsd.edu/" target="_blank" rel="noopener">Prof. Zhiting Hu</a>. I am also fortunate to work with <a href="https://azanette.com/" target="_blank" rel="noopener">Prof. Andrea Zanette</a>, <a href="https://zorazrw.github.io/" target="_blank" rel="noopener">Zora Wang</a>, and <a href="https://www.phontron.com/" target="_blank" rel="noopener">Prof. Graham Neubig</a> at Carnegie Mellon University. I received my B.Sc. from the University of Aberdeen with First-Class Honours, ranked first in&nbsp;my&nbsp;program.</p>
+      <p class="core">My research centers on <strong>optimization principles</strong> and <strong>human-inspired mechanisms</strong> for understanding, eliciting, and extending the capabilities of language models, especially those that do not emerge from scale&nbsp;alone.</p>
+      <p class="core">My long-term research goal is to figure out how agents can play a meaningful part in human society, taking repetitive and low-value work into a closed loop that scales with compute, continually learning and making novel contributions of their own, and ultimately carrying progress in AI all the way to every person, wherever they start in life.</p>
+    </div>
+  </div>
+</header>
+
+<!-- ======================================================== RESEARCH -->
+<section class="band soft" id="research">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>Research</h2>
+      <a class="sec-link" href="https://scholar.google.com/citations?user=3UtPqlwAAAAJ" target="_blank" rel="noopener">Google Scholar &nearr;</a>
+    </div>
+    <div class="lede rv">
+      <p>I am interested in the science of the foundation model pipeline (from pretraining to reinforcement learning) and agentic harnesses that make models more capable over long horizons, more adaptive after deployment, and easier for people to work with. My current research explores how language models should <b class="in-task">reason over long horizons</b> and <b class="in-life">learn continually across a lifetime</b> in the compute-rich regime. Previously, I worked on combinatorial optimization and graph neural networks for networked control systems.</p>
+    </div>
+
+    <div class="map rv" aria-label="Research map">
+      <div class="map-head">
+        <h3>Compute keeps growing. What would still limit a language model?</h3>
+        <p>Select a project to jump to it.</p>
+      </div>
+
+      <div class="lane task">
+        <div class="lane-label">
+          <span class="k">Within a task</span>
+          <b>Long-horizon reasoning</b>
+          <span>How an agent works on a problem that is longer than its context.</span>
+        </div>
+        <div class="tiles">
+          <div class="tile">
+            <a class="tile-link" href="#w-mem-alpha" aria-label="Mem-alpha: jump to the paper"></a>
+            <svg class="glyph" viewBox="0 0 220 96" aria-hidden="true">
+              <rect x="12" y="12" width="44" height="72" rx="6" class="g-ink gf-white"/>
+              <rect x="16" y="17" width="36" height="15" rx="3" class="gf-blue-soft" style="animation:scan 5s ease-in-out infinite"/>
+              <path class="g-mute nofill" d="M20 22h28M20 28h22M20 36h28M20 42h18M20 50h28M20 56h24M20 64h28M20 70h16M20 78h24"/>
+              <path class="g-ink nofill" d="M62 48h18m-5-4 5 4-5 4"/>
+              <rect x="88" y="13" width="66" height="19" rx="5" class="g-blue gf-blue-soft"/>
+              <text x="121" y="25.6" text-anchor="middle">core</text>
+              <rect x="88" y="38.5" width="66" height="19" rx="5" class="g-ink gf-white"/>
+              <text x="121" y="51.1" text-anchor="middle">semantic</text>
+              <rect x="88" y="64" width="66" height="19" rx="5" class="g-ink gf-white"/>
+              <text x="121" y="76.6" text-anchor="middle">episodic</text>
+              <path class="g-warm nofill" d="M184 48h-20" stroke-dasharray="3 3.5"/>
+              <path class="g-warm nofill" d="m167 44-5 4 5 4"/>
+              <circle cx="198" cy="48" r="12" class="g-warm gf-warm-soft" style="animation:pulse 5s ease-in-out infinite"/>
+              <text x="198" y="52.4" text-anchor="middle" style="font-size:12.5px;fill:#9a4700;font-weight:700">?</text>
+            </svg>
+            <div class="txt">
+              <h4>Mem-&alpha;</h4>
+              <p>What should a model keep before it sees the question?</p>
+              <div class="meta">arXiv 2025 &middot; RL</div>
+            </div>
+          </div>
+
+          <div class="tile">
+            <a class="tile-link" href="#w-cocoabench" aria-label="CocoaBench: jump to the paper"></a>
+            <svg class="glyph" viewBox="0 0 220 96" aria-hidden="true">
+              <defs>
+                <clipPath id="vc1"><circle cx="92" cy="37" r="25"/></clipPath>
+                <clipPath id="vc2" clip-path="url(#vc1)"><circle cx="128" cy="37" r="25"/></clipPath>
+              </defs>
+              <circle cx="110" cy="61" r="25" clip-path="url(#vc2)" class="gf-blue" style="animation:pulse 4.5s ease-in-out infinite"/>
+              <circle cx="92" cy="37" r="25" class="g-ink nofill"/>
+              <circle cx="128" cy="37" r="25" class="g-ink nofill"/>
+              <circle cx="110" cy="61" r="25" class="g-ink nofill"/>
+              <path class="g-ink nofill" d="M72 31c4.4-5.4 11.6-5.4 16 0-4.4 5.4-11.6 5.4-16 0z"/><circle cx="80" cy="31" r="1.9" class="gf-ink"/>
+              <circle cx="139" cy="29" r="5" class="g-ink nofill"/><path class="g-ink nofill" d="m142.8 32.8 4.7 4.7"/>
+              <path class="g-ink nofill" d="m105 72-4 4 4 4m10-8 4 4-4 4"/>
+              <text x="60" y="34" text-anchor="end">vision</text>
+              <text x="160" y="34">search</text>
+              <text x="140" y="82">code</text>
+            </svg>
+            <div class="txt">
+              <h4>CocoaBench</h4>
+              <p>Can agents compose vision, search, and coding the way people do?</p>
+              <div class="meta">COLM 2026 &middot; Agents</div>
+            </div>
+          </div>
+
+          <div class="tile">
+            <a class="tile-link" href="#w-session-relay" aria-label="Session Relay: jump to the research blog"></a>
+            <svg class="glyph" viewBox="0 0 220 96" aria-hidden="true">
+              <path class="g-ink nofill" d="M40 48h14M90 48c9 0 8-27 18-27M90 48h18M90 48c9 0 8 27 18 27M144 21c10 0 9 27 18 27M144 48h26M144 75c10 0 9-27 18-27"/>
+              <rect x="8" y="38" width="32" height="20" rx="6" class="g-ink gf-white"/>
+              <rect x="11.5" y="41.5" width="20" height="13" rx="3.5" class="gf-blue-soft"/>
+              <rect x="54" y="38" width="36" height="20" rx="6" class="g-ink gf-white"/>
+              <rect x="57.5" y="41.5" width="14" height="13" rx="3.5" class="gf-blue-soft"/>
+              <rect x="108" y="12" width="36" height="18" rx="6" class="g-ink gf-white"/>
+              <rect x="108" y="39" width="36" height="18" rx="6" class="g-ink gf-white"/>
+              <rect x="108" y="66" width="36" height="18" rx="6" class="g-ink gf-white"/>
+              <rect x="111.5" y="15.5" width="22" height="11" rx="3" class="gf-blue-soft"/>
+              <rect x="111.5" y="42.5" width="12" height="11" rx="3" class="gf-blue-soft"/>
+              <rect x="111.5" y="69.5" width="27" height="11" rx="3" class="gf-blue-soft"/>
+              <rect x="170" y="38" width="40" height="20" rx="6" class="g-blue gf-white"/>
+              <circle r="3.6" class="gf-warm"><animateMotion dur="5.5s" repeatCount="indefinite" path="M24 48H190" keyPoints="0;0.14;0.14;0.36;0.36;0.72;0.72;1" keyTimes="0;0.12;0.2;0.38;0.46;0.7;0.78;1" calcMode="linear"/></circle>
+              <text x="24" y="72" text-anchor="middle">session</text>
+              <text x="190" y="72" text-anchor="middle">next</text>
+            </svg>
+            <div class="txt">
+              <h4>Session Relay</h4>
+              <p>How can an agent organize work that outgrows any context window?</p>
+              <div class="meta">Research blog 2026 &middot; Agents</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="lane life">
+        <div class="lane-label">
+          <span class="k">Across a lifetime</span>
+          <b>Continual learning</b>
+          <span>How a model keeps learning from data and people after it is deployed.</span>
+        </div>
+        <div class="tiles">
+          <div class="tile">
+            <a class="tile-link" href="#w-tahi" aria-label="TAHI: jump to the paper"></a>
+            <svg class="glyph" viewBox="0 0 220 96" aria-hidden="true">
+              <circle cx="24" cy="33" r="7.5" class="g-ink gf-white"/>
+              <path class="g-ink gf-white" d="M10 62c0-9 6-14.5 14-14.5S38 53 38 62z"/>
+              <path class="g-warm nofill" d="M46 39h24m-5-4 5 4-5 4"/>
+              <path class="g-ink nofill" d="M70 55H46m5-4-5 4 5 4"/>
+              <rect x="78" y="30" width="36" height="32" rx="9" class="g-ink gf-white"/>
+              <circle cx="90" cy="44" r="2.2" class="gf-ink"/><circle cx="102" cy="44" r="2.2" class="gf-ink"/>
+              <path class="g-ink nofill" d="M90 53h12M96 30v-6"/><circle cx="96" cy="22" r="2" class="gf-ink"/>
+              <path class="g-blue nofill" d="M120 46h20m-5-4 5 4-5 4"/>
+              <g class="g-mute gf-white">
+                <rect x="150" y="22" width="12" height="12" rx="3"/><rect x="165" y="22" width="12" height="12" rx="3"/><rect x="180" y="22" width="12" height="12" rx="3"/><rect x="195" y="22" width="12" height="12" rx="3"/>
+                <rect x="150" y="37" width="12" height="12" rx="3"/><rect x="165" y="37" width="12" height="12" rx="3"/><rect x="180" y="37" width="12" height="12" rx="3"/><rect x="195" y="37" width="12" height="12" rx="3"/>
+                <rect x="150" y="52" width="12" height="12" rx="3"/><rect x="165" y="52" width="12" height="12" rx="3"/><rect x="180" y="52" width="12" height="12" rx="3"/><rect x="195" y="52" width="12" height="12" rx="3"/>
+              </g>
+              <g class="gf-blue">
+                <rect x="150" y="22" width="12" height="12" rx="3" style="animation:fillcell 7s ease-out infinite"/>
+                <rect x="180" y="37" width="12" height="12" rx="3" style="animation:fillcell 7s ease-out .6s infinite both"/>
+                <rect x="165" y="52" width="12" height="12" rx="3" style="animation:fillcell 7s ease-out 1.2s infinite both"/>
+                <rect x="195" y="22" width="12" height="12" rx="3" style="animation:fillcell 7s ease-out 1.8s infinite both"/>
+                <rect x="150" y="37" width="12" height="12" rx="3" style="animation:fillcell 7s ease-out 2.4s infinite both"/>
+                <rect x="195" y="52" width="12" height="12" rx="3" style="animation:fillcell 7s ease-out 3s infinite both"/>
+              </g>
+              <text x="58" y="74" text-anchor="middle">edits &middot; rubrics</text>
+              <text x="178.5" y="78" text-anchor="middle">weights</text>
+            </svg>
+            <div class="txt">
+              <h4>TAHI</h4>
+              <p>Can an expert&rsquo;s corrections be written into the weights during interaction?</p>
+              <div class="meta">NeurIPS 2026 workshop &middot; RL</div>
+            </div>
+          </div>
+
+          <div class="tile">
+            <a class="tile-link" href="#w-kl-pg" aria-label="KL-regularized policy gradient: jump to the study note"></a>
+            <svg class="glyph" viewBox="0 0 220 96" aria-hidden="true">
+              <g transform="rotate(-14 140 40)" class="g-mute nofill">
+                <ellipse cx="140" cy="40" rx="66" ry="26"/>
+                <ellipse cx="140" cy="40" rx="44" ry="17"/>
+                <ellipse cx="140" cy="40" rx="22" ry="8.5"/>
+              </g>
+              <path class="g-warm nofill" d="M39 65 64.1 66.5 83.5 65.8 97.3 63.3 106.9 60.4 113.5 57.8 118.1 55.6 121.3 54.1"/>
+              <g class="gf-warm"><circle cx="64.1" cy="66.5" r="2.2"/><circle cx="83.5" cy="65.8" r="2.2"/><circle cx="97.3" cy="63.3" r="2.2"/><circle cx="106.9" cy="60.4" r="2.2"/><circle cx="113.5" cy="57.8" r="2.2"/><circle cx="118.1" cy="55.6" r="2.2"/><circle cx="121.3" cy="54.1" r="2.2"/></g>
+              <path class="g-blue nofill" d="M39 65 133.2 41.7" pathLength="100" stroke-dasharray="100" style="--len:100;animation:dash-in 3.2s ease-in-out infinite alternate"/>
+              <circle cx="140" cy="40" r="4.2" class="gf-blue"/>
+              <circle cx="140" cy="40" r="8" class="g-blue nofill" style="opacity:.35"/>
+              <circle cx="39" cy="65" r="3.2" class="gf-ink"/>
+              <text x="14" y="87" style="fill:#9a4700">gradient stalls</text>
+              <text x="14" y="24" style="fill:#0f3f9c">preconditioned</text>
+            </svg>
+            <div class="txt">
+              <h4>KL-regularized policy gradient</h4>
+              <p>Why does policy-gradient training stall, and which optimizers escape?</p>
+              <div class="meta">Study note 2026 &middot; Theory</div>
+            </div>
+          </div>
+
+          <div class="tile">
+            <svg class="glyph" viewBox="0 0 220 96" aria-hidden="true">
+              <g class="gf-blue"><rect x="12" y="10" width="30" height="9" rx="2.5"/><rect x="59" y="10" width="30" height="9" rx="2.5"/><rect x="106" y="10" width="30" height="9" rx="2.5"/><rect x="153" y="10" width="30" height="9" rx="2.5"/></g>
+              <g class="gf-warm"><rect x="45" y="10" width="10" height="9" rx="2.5"/><rect x="92" y="10" width="10" height="9" rx="2.5"/><rect x="139" y="10" width="10" height="9" rx="2.5"/><rect x="186" y="10" width="10" height="9" rx="2.5"/></g>
+              <g class="gf-mute"><circle cx="202" cy="14.5" r="1.3"/><circle cx="207" cy="14.5" r="1.3"/><circle cx="212" cy="14.5" r="1.3"/></g>
+              <path class="g-mute nofill" d="M27 23v17M74 23v17M121 23v17M168 23v17" stroke-dasharray="2 3"/>
+              <path class="g-ink nofill" d="M12 46h190" stroke-dasharray="6 6" style="animation:flow 1.4s linear infinite"/>
+              <path class="g-ink nofill" d="m200 41 6 5-6 5"/>
+              <path class="g-blue nofill" d="M84 46c9 0 7 22 17 22M131 46c9 0 7 22 17 22M178 46c9 0 7 22 17 22"/>
+              <g class="gf-blue"><path d="m105 63.5 4.5 4.5-4.5 4.5-4.5-4.5z"/><path d="m152 63.5 4.5 4.5-4.5 4.5-4.5-4.5z"/><path d="m199 63.5 4.5 4.5-4.5 4.5-4.5-4.5z"/></g>
+              <rect x="12" y="82" width="8" height="6" rx="1.5" class="gf-blue"/><text x="24" y="88.2">web</text>
+              <rect x="50" y="82" width="8" height="6" rx="1.5" class="gf-warm"/><text x="62" y="88.2">instruction</text>
+              <path class="gf-blue" d="m136 81.3 3.7 3.7-3.7 3.7-3.7-3.7z"/><text x="144" y="88.2">release</text>
+            </svg>
+            <div class="txt">
+              <h4>Training with no last step</h4>
+              <p>Can training go on without a stopping rule and keep absorbing new data?</p>
+              <div class="sub"><a href="#w-stationary-decoding">Stationary decoding &rarr;</a><a href="#w-continual-stream">Continual stream &rarr;</a></div>
+              <div class="meta">Research blogs 2026 &middot; Optimization</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ WORK -->
+<section class="band" id="work" aria-labelledby="work-h">
+  <div class="wrap">
+    <div class="list-head">
+      <h2 id="work-h">Selected Papers</h2>
+      <span class="list-note">* equal contribution</span>
+    </div>
+    <div class="filters" role="group" aria-label="Filter by topic">
+      <button class="chip" data-f="all" aria-pressed="true">All <span class="n">9</span></button>
+      <button class="chip" data-f="agents" aria-pressed="false"><i></i>Agents</button>
+      <button class="chip" data-f="rl" aria-pressed="false"><i></i>RL</button>
+      <button class="chip" data-f="opt" aria-pressed="false"><i></i>Optimization</button>
+      <button class="chip" data-f="theory" aria-pressed="false"><i></i>Theory</button>
+      <button class="chip" data-f="sys" aria-pressed="false"><i></i>ML systems</button>
+      <button class="chip" data-f="human" aria-pressed="false"><i></i>Human-centered AI</button>
+    </div>
+
+    <div id="works">
+
+    <!-- ------------------------------------------------ Session Relay -->
+    <article class="work rv" id="w-session-relay" data-short="Session Relay" data-tags="agents">
+      <a class="fig art" style="--tint:#f1f6ff" href="blog/2026/session-relay/" aria-label="Open the Session Relay blog">
+        <!-- art:session-relay --><svg class="art-svg" data-loop="12" viewBox="0 0 400 256" width="400" height="256" role="img" aria-label="Schematic. A task far longer than one context window is carried by a relay of sessions. Each session hands a short note to the next; one session can hand off to several parallel attempts, whose results are joined in a later session.">
+          <defs><linearGradient id="ar-fade" x1="0" x2="1"><stop offset=".8" stop-color="#d5e1f4"/><stop offset="1" stop-color="#d5e1f4" stop-opacity="0"/></linearGradient></defs>
+          <text x="24" y="31" fill="#5b667a">one long task</text>
+          <rect x="24" y="40" width="360" height="10" rx="5" fill="url(#ar-fade)"/>
+          <path d="M24.7 57v5.5h58.6V57" fill="none" stroke="#27324a" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+          <text x="92" y="66" fill="#27324a">one context window</text>
+          <g><rect x="24" y="224.5" width="11" height="13" rx="2.4" fill="#ffe2c2" stroke="#dd6b10" stroke-width="1.3"/><path d="M27 229.5h5M27 232.9h3.4" stroke="#dd6b10" stroke-width="1.2" stroke-linecap="round"/></g>
+          <text x="41" y="235" fill="#9a4700">handoff note</text>
+          <g class="loop">
+            <rect x="24" y="132" width="60" height="44" rx="9" fill="#fff" stroke="#93b4ee" stroke-width="1.4" data-a="fade 0 0.012"/>
+            <path d="M33 144.5H75" fill="none" stroke="#86abef" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1 1" data-a="draw 0.020 0.045"/>
+            <path d="M33 151.5H66" fill="none" stroke="#86abef" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1 1" data-a="draw 0.045 0.070"/>
+            <path d="M33 161H75" fill="none" stroke="#86abef" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1 1" data-a="draw 0.070 0.095"/>
+            <path d="M33 168H58" fill="none" stroke="#86abef" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1 1" data-a="draw 0.095 0.120"/>
+            <rect x="24" y="40" width="60" height="10" rx="5" fill="#1d5fd6" data-a="grow 0.02 0.12"/>
+            <path d="M84.7 154H107.3" fill="none" stroke="#7a879d" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1 1" data-a="draw 0.115 0.14"/>
+            <rect x="108" y="132" width="60" height="44" rx="9" fill="#fff" stroke="#93b4ee" stroke-width="1.4" data-a="fade 0.12 0.145"/>
+            <path d="M135 144.5H159" fill="none" stroke="#86abef" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1 1" data-a="draw 0.190 0.213"/>
+            <path d="M135 151.5H153" fill="none" stroke="#86abef" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1 1" data-a="draw 0.213 0.235"/>
+            <path d="M117 161H159" fill="none" stroke="#86abef" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1 1" data-a="draw 0.235 0.258"/>
+            <path d="M117 168H145" fill="none" stroke="#86abef" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1 1" data-a="draw 0.258 0.280"/>
+            <rect x="86" y="40" width="82" height="10" rx="5" fill="#1d5fd6" data-a="grow 0.19 0.28"/>
+            <g data-a="from .135 .185 -50 6"><rect x="117" y="141.5" width="11" height="13" rx="2.4" fill="#ffe2c2" stroke="#dd6b10" stroke-width="1.3"/><path d="M120 146.5h5M120 149.9h3.4" stroke="#dd6b10" stroke-width="1.2" stroke-linecap="round"/></g>
+            <path d="M168.7 154C184 154 180 110 195.3 110" fill="none" stroke="#7a879d" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1 1" data-a="draw 0.285 0.325"/>
+            <rect x="196" y="92" width="60" height="36" rx="9" fill="#fff" stroke="#93b4ee" stroke-width="1.4" data-a="fade 0.3 0.33"/>
+            <path d="M223 102.8H247" fill="none" stroke="#86abef" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1 1" data-a="draw 0.380 0.410"/>
+            <path d="M223 109.6H240" fill="none" stroke="#86abef" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1 1" data-a="draw 0.410 0.440"/>
+            <path d="M205 119H244" fill="none" stroke="#86abef" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1 1" data-a="draw 0.440 0.470"/>
+            <g data-a="from .315 .375 -50 56"><rect x="205" y="99.5" width="11" height="13" rx="2.4" fill="#ffe2c2" stroke="#dd6b10" stroke-width="1.3"/><path d="M208 104.5h5M208 107.9h3.4" stroke="#dd6b10" stroke-width="1.2" stroke-linecap="round"/></g>
+            <path d="M168.7 154C184 154 180 154 195.3 154" fill="none" stroke="#7a879d" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1 1" data-a="draw 0.285 0.325"/>
+            <rect x="196" y="136" width="60" height="36" rx="9" fill="#fff" stroke="#93b4ee" stroke-width="1.4" data-a="fade 0.3 0.33"/>
+            <path d="M223 146.8H247" fill="none" stroke="#86abef" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1 1" data-a="draw 0.380 0.423"/>
+            <path d="M223 153.6H240" fill="none" stroke="#86abef" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1 1" data-a="draw 0.423 0.467"/>
+            <path d="M205 163H244" fill="none" stroke="#86abef" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1 1" data-a="draw 0.467 0.510"/>
+            <g data-a="from .315 .375 -50 12"><rect x="205" y="143.5" width="11" height="13" rx="2.4" fill="#ffe2c2" stroke="#dd6b10" stroke-width="1.3"/><path d="M208 148.5h5M208 151.9h3.4" stroke="#dd6b10" stroke-width="1.2" stroke-linecap="round"/></g>
+            <path d="M168.7 154C184 154 180 198 195.3 198" fill="none" stroke="#7a879d" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1 1" data-a="draw 0.285 0.325"/>
+            <rect x="196" y="180" width="60" height="36" rx="9" fill="#fff" stroke="#93b4ee" stroke-width="1.4" data-a="fade 0.3 0.33"/>
+            <path d="M223 190.8H247" fill="none" stroke="#86abef" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1 1" data-a="draw 0.380 0.397"/>
+            <path d="M223 197.6H240" fill="none" stroke="#86abef" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1 1" data-a="draw 0.397 0.413"/>
+            <path d="M205 207H244" fill="none" stroke="#86abef" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1 1" data-a="draw 0.413 0.430"/>
+            <g data-a="from .315 .375 -50 -32"><rect x="205" y="187.5" width="11" height="13" rx="2.4" fill="#ffe2c2" stroke="#dd6b10" stroke-width="1.3"/><path d="M208 192.5h5M208 195.9h3.4" stroke="#dd6b10" stroke-width="1.2" stroke-linecap="round"/></g>
+            <rect x="170" y="40" width="86" height="10" rx="5" fill="#1d5fd6" data-a="grow 0.38 0.51"/>
+            <path d="M256.7 110C272 110 268 154 283.3 154" fill="none" stroke="#7a879d" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1 1" data-a="draw 0.515 0.55"/>
+            <path d="M256.7 154C272 154 268 154 283.3 154" fill="none" stroke="#7a879d" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1 1" data-a="draw 0.515 0.55"/>
+            <path d="M256.7 198C272 198 268 154 283.3 154" fill="none" stroke="#7a879d" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1 1" data-a="draw 0.515 0.55"/>
+            <rect x="284" y="132" width="60" height="44" rx="9" fill="#fff" stroke="#93b4ee" stroke-width="1.4" data-a="fade 0.53 0.555"/>
+            <path d="M311 144.5H335" fill="none" stroke="#86abef" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1 1" data-a="draw 0.610 0.632"/>
+            <path d="M311 151.5H329" fill="none" stroke="#86abef" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1 1" data-a="draw 0.632 0.655"/>
+            <path d="M293 161H335" fill="none" stroke="#86abef" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1 1" data-a="draw 0.655 0.677"/>
+            <path d="M293 168H321" fill="none" stroke="#86abef" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1 1" data-a="draw 0.677 0.700"/>
+            <rect x="258" y="40" width="86" height="10" rx="5" fill="#1d5fd6" data-a="grow 0.61 0.7"/>
+            <g data-a="from .545 .605 -52 6"><rect x="293" y="141.5" width="11" height="13" rx="2.4" fill="#ffe2c2" stroke="#dd6b10" stroke-width="1.3"/><path d="M296 146.5h5M296 149.9h3.4" stroke="#dd6b10" stroke-width="1.2" stroke-linecap="round"/></g>
+            <g opacity="0" data-a="pass .545 .605 -52 -38 0 0"><rect x="293" y="141.5" width="11" height="13" rx="2.4" fill="#ffe2c2" stroke="#dd6b10" stroke-width="1.3"/><path d="M296 146.5h5M296 149.9h3.4" stroke="#dd6b10" stroke-width="1.2" stroke-linecap="round"/></g>
+            <g opacity="0" data-a="pass .545 .605 -52 50 0 0"><rect x="293" y="141.5" width="11" height="13" rx="2.4" fill="#ffe2c2" stroke="#dd6b10" stroke-width="1.3"/><path d="M296 146.5h5M296 149.9h3.4" stroke="#dd6b10" stroke-width="1.2" stroke-linecap="round"/></g>
+            <path d="M344.7 154H356" fill="none" stroke="#7a879d" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1 1" data-a="draw 0.705 0.725"/>
+            <g data-a="from .715 .765 -32 0"><rect x="359" y="147.5" width="11" height="13" rx="2.4" fill="#ffe2c2" stroke="#dd6b10" stroke-width="1.3"/><path d="M362 152.5h5M362 155.9h3.4" stroke="#dd6b10" stroke-width="1.2" stroke-linecap="round"/></g>
+            <g fill="#7a879d" data-a="fade .75 .77"><circle cx="376.5" cy="154" r="1.3"/><circle cx="381.5" cy="154" r="1.3"/><circle cx="386.5" cy="154" r="1.3"/></g>
+            <text x="54" y="192" text-anchor="middle" fill="#5b667a">session 1</text>
+            <text x="138" y="192" text-anchor="middle" fill="#5b667a" data-a="fade .12 .145">session 2</text>
+            <text x="226" y="233" text-anchor="middle" fill="#5b667a" data-a="fade .3 .33">parallel attempts</text>
+            <text x="314" y="192" text-anchor="middle" fill="#5b667a" data-a="fade .53 .555">session 4</text>
+          </g>
+        </svg><!-- /art -->
+      </a>
+      <div class="body">
+        <div class="venue"><span class="v blog">Research blog</span><span class="sep">&middot;</span><span class="x">Nov 2026</span></div>
+        <h3><a href="blog/2026/session-relay/">When the Task Outgrows Any Context Window: From Context Management to Session Management</a></h3>
+        <p class="authors"><b>Zhiqi Liang</b>, Andrea Zanette</p>
+        <p class="desc">Context management fits one task into one window; once a task grows without bound, the question becomes how to organize the work across sessions. Session Relay adds a single handoff action to an unmodified agent harness, so the model itself decides when to end a session, what to pass on, and whether to branch into parallel attempts. This one action integrates common agent tricks and grows stronger with the backbone. It matched or beat summary and context-editing baselines on coding, browsing, and long documents, and on 12-hour open-ended discovery reached <strong>50 points in about 6 hours instead of about 10</strong>, with 36% fewer newly computed input tokens.</p>
+        <div class="work-foot">
+          <div class="links">
+            <a class="btn primary" href="blog/2026/session-relay/">Read the blog</a>
+            <button class="btn" data-bib="b-sr" aria-expanded="false">BibTeX</button>
+          </div>
+          <div class="tags"><button class="tag" data-t="agents"><i></i>Agents</button></div>
+        </div>
+        <div class="bib" id="b-sr" hidden><button class="copy">Copy</button><pre>@misc{liang2026sessionrelay,
+  title        = {When the Task Outgrows Any Context Window: From Context Management to Session Management},
+  author       = {Liang, Zhiqi and Zanette, Andrea},
+  year         = {2026},
+  howpublished = {Research blog},
+  url          = {https://zkadelzq.github.io/blog/2026/session-relay/}
+}</pre></div>
+      </div>
+    </article>
+
+    <!-- --------------------------------------------- Continual stream -->
+    <article class="work rv" id="w-continual-stream" data-short="Continual stream" data-tags="opt">
+      <a class="fig art" style="--tint:#f3faf8" href="blog/2026/continual-stream/" aria-label="Open the continual stream blog">
+        <!-- art:continual-stream --><svg class="art-svg" data-loop="12" viewBox="0 0 400 256" width="400" height="256" role="img" aria-label="Schematic. One model keeps training on a stream that alternates web text with instruction data and is released four times along the way. Below, the usual practice: at every release a model is retrained on everything seen so far, which takes 2.57 times as many training steps.">
+          <text x="24" y="32" fill="#0f3f9c">one model, always learning</text>
+          <text x="376" y="32" text-anchor="end" fill="#0f3f9c">steps: 1&times;</text>
+          <g><rect x="24" y="44" width="21.6" height="20" rx="4" fill="#dce6f7"/><rect x="47.3" y="44" width="8.6" height="20" rx="3" fill="#fbe6d2"/><rect x="59.3" y="44" width="21.6" height="20" rx="4" fill="#dce6f7"/><rect x="82.6" y="44" width="8.6" height="20" rx="3" fill="#fbe6d2"/><rect x="94.6" y="44" width="21.6" height="20" rx="4" fill="#dce6f7"/><rect x="117.9" y="44" width="8.6" height="20" rx="3" fill="#fbe6d2"/><rect x="129.9" y="44" width="21.6" height="20" rx="4" fill="#dce6f7"/><rect x="153.2" y="44" width="8.6" height="20" rx="3" fill="#fbe6d2"/><rect x="165.2" y="44" width="21.6" height="20" rx="4" fill="#dce6f7"/><rect x="188.5" y="44" width="8.6" height="20" rx="3" fill="#fbe6d2"/><rect x="200.5" y="44" width="21.6" height="20" rx="4" fill="#dce6f7"/><rect x="223.8" y="44" width="8.6" height="20" rx="3" fill="#fbe6d2"/><rect x="235.8" y="44" width="21.6" height="20" rx="4" fill="#dce6f7"/><rect x="259.1" y="44" width="8.6" height="20" rx="3" fill="#fbe6d2"/><rect x="271.1" y="44" width="21.6" height="20" rx="4" fill="#dce6f7"/><rect x="294.4" y="44" width="8.6" height="20" rx="3" fill="#fbe6d2"/><rect x="306.4" y="44" width="21.6" height="20" rx="4" fill="#dce6f7"/><rect x="329.7" y="44" width="8.6" height="20" rx="3" fill="#fbe6d2"/><rect x="341.7" y="44" width="21.6" height="20" rx="4" fill="#dce6f7"/><rect x="365" y="44" width="8.6" height="20" rx="3" fill="#fbe6d2"/></g>
+          <text x="24" y="198" fill="#5b667a">retrained on everything, each time</text>
+          <path d="M24 212H376" stroke="#d9e2ee" stroke-width="1"/>
+          <rect x="24" y="226" width="14" height="10" rx="3" fill="#3f7ae0"/>
+          <text x="44" y="235" fill="#5b667a">web text</text>
+          <rect x="117" y="226" width="14" height="10" rx="3" fill="#ec9440"/>
+          <text x="137" y="235" fill="#5b667a">instruction data</text>
+          <path d="M0 -6 6 0 0 6 -6 0Z" transform="translate(270 231)" fill="#1d5fd6" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/>
+          <text x="282" y="235" fill="#5b667a">release</text>
+          <g class="loop">
+            <g data-a="fade 0.035 0.064"><rect x="24" y="44" width="21.6" height="20" rx="4" fill="#3f7ae0"/><rect x="47.3" y="44" width="8.6" height="20" rx="3" fill="#ec9440"/></g>
+            <g data-a="fade 0.092 0.121"><rect x="59.3" y="44" width="21.6" height="20" rx="4" fill="#3f7ae0"/><rect x="82.6" y="44" width="8.6" height="20" rx="3" fill="#ec9440"/></g>
+            <g data-a="fade 0.151 0.180"><rect x="94.6" y="44" width="21.6" height="20" rx="4" fill="#3f7ae0"/><rect x="117.9" y="44" width="8.6" height="20" rx="3" fill="#ec9440"/></g>
+            <g data-a="fade 0.209 0.238"><rect x="129.9" y="44" width="21.6" height="20" rx="4" fill="#3f7ae0"/><rect x="153.2" y="44" width="8.6" height="20" rx="3" fill="#ec9440"/></g>
+            <g data-a="fade 0.267 0.295"><rect x="165.2" y="44" width="21.6" height="20" rx="4" fill="#3f7ae0"/><rect x="188.5" y="44" width="8.6" height="20" rx="3" fill="#ec9440"/></g>
+            <g data-a="fade 0.325 0.354"><rect x="200.5" y="44" width="21.6" height="20" rx="4" fill="#3f7ae0"/><rect x="223.8" y="44" width="8.6" height="20" rx="3" fill="#ec9440"/></g>
+            <g data-a="fade 0.383 0.412"><rect x="235.8" y="44" width="21.6" height="20" rx="4" fill="#3f7ae0"/><rect x="259.1" y="44" width="8.6" height="20" rx="3" fill="#ec9440"/></g>
+            <g data-a="fade 0.441 0.470"><rect x="271.1" y="44" width="21.6" height="20" rx="4" fill="#3f7ae0"/><rect x="294.4" y="44" width="8.6" height="20" rx="3" fill="#ec9440"/></g>
+            <g data-a="fade 0.499 0.528"><rect x="306.4" y="44" width="21.6" height="20" rx="4" fill="#3f7ae0"/><rect x="329.7" y="44" width="8.6" height="20" rx="3" fill="#ec9440"/></g>
+            <g data-a="fade 0.556 0.586"><rect x="341.7" y="44" width="21.6" height="20" rx="4" fill="#3f7ae0"/><rect x="365" y="44" width="8.6" height="20" rx="3" fill="#ec9440"/></g>
+            <path d="M161.8 85V97" stroke="#9aa6ba" stroke-width="1.2" stroke-dasharray="2 3.4" data-a="fade 0.252 0.272"/>
+            <g data-a="fade 0.264 0.284"><rect x="24" y="100" width="21.6" height="14" rx="3" fill="#bccbe6"/><rect x="47.3" y="100" width="8.6" height="14" rx="2.4" fill="#f0cfae"/></g>
+            <g data-a="fade 0.274 0.294"><rect x="59.3" y="100" width="21.6" height="14" rx="3" fill="#bccbe6"/><rect x="82.6" y="100" width="8.6" height="14" rx="2.4" fill="#f0cfae"/></g>
+            <g data-a="fade 0.283 0.303"><rect x="94.6" y="100" width="21.6" height="14" rx="3" fill="#bccbe6"/><rect x="117.9" y="100" width="8.6" height="14" rx="2.4" fill="#f0cfae"/></g>
+            <g data-a="fade 0.292 0.312"><rect x="129.9" y="100" width="21.6" height="14" rx="3" fill="#bccbe6"/><rect x="153.2" y="100" width="8.6" height="14" rx="2.4" fill="#f0cfae"/></g>
+            <g transform="translate(161.8 77)"><g data-a="pop 0.244 0.272"><path d="M0 -6 6 0 0 6 -6 0Z" transform="translate(0 0)" fill="#1d5fd6" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/></g></g>
+            <g transform="translate(161.8 107)"><g data-a="pop 0.302 0.327"><path d="M0 -5.2 5.2 0 0 5.2 -5.2 0Z" transform="translate(0 0)" fill="#fff" stroke="#5b667a" stroke-width="1.5" stroke-linejoin="round"/></g></g>
+            <path d="M197.1 85V118" stroke="#9aa6ba" stroke-width="1.2" stroke-dasharray="2 3.4" data-a="fade 0.310 0.330"/>
+            <g data-a="fade 0.322 0.342"><rect x="24" y="121" width="21.6" height="14" rx="3" fill="#bccbe6"/><rect x="47.3" y="121" width="8.6" height="14" rx="2.4" fill="#f0cfae"/></g>
+            <g data-a="fade 0.332 0.352"><rect x="59.3" y="121" width="21.6" height="14" rx="3" fill="#bccbe6"/><rect x="82.6" y="121" width="8.6" height="14" rx="2.4" fill="#f0cfae"/></g>
+            <g data-a="fade 0.341 0.361"><rect x="94.6" y="121" width="21.6" height="14" rx="3" fill="#bccbe6"/><rect x="117.9" y="121" width="8.6" height="14" rx="2.4" fill="#f0cfae"/></g>
+            <g data-a="fade 0.351 0.371"><rect x="129.9" y="121" width="21.6" height="14" rx="3" fill="#bccbe6"/><rect x="153.2" y="121" width="8.6" height="14" rx="2.4" fill="#f0cfae"/></g>
+            <g data-a="fade 0.360 0.380"><rect x="165.2" y="121" width="21.6" height="14" rx="3" fill="#bccbe6"/><rect x="188.5" y="121" width="8.6" height="14" rx="2.4" fill="#f0cfae"/></g>
+            <g transform="translate(197.1 77)"><g data-a="pop 0.302 0.330"><path d="M0 -6 6 0 0 6 -6 0Z" transform="translate(0 0)" fill="#1d5fd6" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/></g></g>
+            <g transform="translate(197.1 128)"><g data-a="pop 0.370 0.395"><path d="M0 -5.2 5.2 0 0 5.2 -5.2 0Z" transform="translate(0 0)" fill="#fff" stroke="#5b667a" stroke-width="1.5" stroke-linejoin="round"/></g></g>
+            <path d="M267.7 85V139" stroke="#9aa6ba" stroke-width="1.2" stroke-dasharray="2 3.4" data-a="fade 0.426 0.446"/>
+            <g data-a="fade 0.438 0.458"><rect x="24" y="142" width="21.6" height="14" rx="3" fill="#bccbe6"/><rect x="47.3" y="142" width="8.6" height="14" rx="2.4" fill="#f0cfae"/></g>
+            <g data-a="fade 0.448 0.468"><rect x="59.3" y="142" width="21.6" height="14" rx="3" fill="#bccbe6"/><rect x="82.6" y="142" width="8.6" height="14" rx="2.4" fill="#f0cfae"/></g>
+            <g data-a="fade 0.457 0.477"><rect x="94.6" y="142" width="21.6" height="14" rx="3" fill="#bccbe6"/><rect x="117.9" y="142" width="8.6" height="14" rx="2.4" fill="#f0cfae"/></g>
+            <g data-a="fade 0.467 0.487"><rect x="129.9" y="142" width="21.6" height="14" rx="3" fill="#bccbe6"/><rect x="153.2" y="142" width="8.6" height="14" rx="2.4" fill="#f0cfae"/></g>
+            <g data-a="fade 0.476 0.496"><rect x="165.2" y="142" width="21.6" height="14" rx="3" fill="#bccbe6"/><rect x="188.5" y="142" width="8.6" height="14" rx="2.4" fill="#f0cfae"/></g>
+            <g data-a="fade 0.486 0.506"><rect x="200.5" y="142" width="21.6" height="14" rx="3" fill="#bccbe6"/><rect x="223.8" y="142" width="8.6" height="14" rx="2.4" fill="#f0cfae"/></g>
+            <g data-a="fade 0.495 0.515"><rect x="235.8" y="142" width="21.6" height="14" rx="3" fill="#bccbe6"/><rect x="259.1" y="142" width="8.6" height="14" rx="2.4" fill="#f0cfae"/></g>
+            <g transform="translate(267.7 77)"><g data-a="pop 0.418 0.446"><path d="M0 -6 6 0 0 6 -6 0Z" transform="translate(0 0)" fill="#1d5fd6" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/></g></g>
+            <g transform="translate(267.7 149)"><g data-a="pop 0.505 0.530"><path d="M0 -5.2 5.2 0 0 5.2 -5.2 0Z" transform="translate(0 0)" fill="#fff" stroke="#5b667a" stroke-width="1.5" stroke-linejoin="round"/></g></g>
+            <path d="M373.6 85V160" stroke="#9aa6ba" stroke-width="1.2" stroke-dasharray="2 3.4" data-a="fade 0.600 0.620"/>
+            <g data-a="fade 0.612 0.632"><rect x="24" y="163" width="21.6" height="14" rx="3" fill="#bccbe6"/><rect x="47.3" y="163" width="8.6" height="14" rx="2.4" fill="#f0cfae"/></g>
+            <g data-a="fade 0.622 0.642"><rect x="59.3" y="163" width="21.6" height="14" rx="3" fill="#bccbe6"/><rect x="82.6" y="163" width="8.6" height="14" rx="2.4" fill="#f0cfae"/></g>
+            <g data-a="fade 0.631 0.651"><rect x="94.6" y="163" width="21.6" height="14" rx="3" fill="#bccbe6"/><rect x="117.9" y="163" width="8.6" height="14" rx="2.4" fill="#f0cfae"/></g>
+            <g data-a="fade 0.641 0.661"><rect x="129.9" y="163" width="21.6" height="14" rx="3" fill="#bccbe6"/><rect x="153.2" y="163" width="8.6" height="14" rx="2.4" fill="#f0cfae"/></g>
+            <g data-a="fade 0.650 0.670"><rect x="165.2" y="163" width="21.6" height="14" rx="3" fill="#bccbe6"/><rect x="188.5" y="163" width="8.6" height="14" rx="2.4" fill="#f0cfae"/></g>
+            <g data-a="fade 0.660 0.680"><rect x="200.5" y="163" width="21.6" height="14" rx="3" fill="#bccbe6"/><rect x="223.8" y="163" width="8.6" height="14" rx="2.4" fill="#f0cfae"/></g>
+            <g data-a="fade 0.669 0.689"><rect x="235.8" y="163" width="21.6" height="14" rx="3" fill="#bccbe6"/><rect x="259.1" y="163" width="8.6" height="14" rx="2.4" fill="#f0cfae"/></g>
+            <g data-a="fade 0.679 0.699"><rect x="271.1" y="163" width="21.6" height="14" rx="3" fill="#bccbe6"/><rect x="294.4" y="163" width="8.6" height="14" rx="2.4" fill="#f0cfae"/></g>
+            <g data-a="fade 0.688 0.708"><rect x="306.4" y="163" width="21.6" height="14" rx="3" fill="#bccbe6"/><rect x="329.7" y="163" width="8.6" height="14" rx="2.4" fill="#f0cfae"/></g>
+            <g data-a="fade 0.698 0.718"><rect x="341.7" y="163" width="21.6" height="14" rx="3" fill="#bccbe6"/><rect x="365" y="163" width="8.6" height="14" rx="2.4" fill="#f0cfae"/></g>
+            <g transform="translate(373.6 77)"><g data-a="pop 0.592 0.620"><path d="M0 -6 6 0 0 6 -6 0Z" transform="translate(0 0)" fill="#1d5fd6" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/></g></g>
+            <g transform="translate(373.6 170)"><g data-a="pop 0.707 0.732"><path d="M0 -5.2 5.2 0 0 5.2 -5.2 0Z" transform="translate(0 0)" fill="#fff" stroke="#5b667a" stroke-width="1.5" stroke-linejoin="round"/></g></g>
+            <rect x="338.3" y="40.5" width="38.7" height="27" rx="7" fill="none" stroke="#27324a" stroke-width="1.7" data-a="walk 0.020 0.600 -317.7 -282.4 -247.1 -211.8 -176.5 -141.2 -105.9 -70.6 -35.3 0"/>
+            <text x="376" y="198" text-anchor="end" fill="#5b667a" data-a="fade .73 .76">steps: 2.57&times;</text>
+          </g>
+        </svg><!-- /art -->
+      </a>
+      <div class="body">
+        <div class="venue"><span class="v blog">Research blog</span><span class="sep">&middot;</span><span class="x">Sep 2026</span></div>
+        <h3><a href="blog/2026/continual-stream/">Can One Model Keep Learning from a Stream of Pretraining and Post-Training Data?</a></h3>
+        <p class="authors"><b>Zhiqi Liang</b>, Andrea Zanette</p>
+        <p class="desc">Labs retrain from scratch each time the data grow, and the bill grows with them. We keep updating one fixed-size model on a stream that interleaves pretraining data with instruction data, which earlier studies handled one at a time, and compare it with an oracle retrained on everything seen so far. Over 41 Common Crawl dumps in time order, the continual model stays near the oracle and keeps its plasticity; with weight interpolation or joint training it becomes <strong>more balanced than the oracle</strong> across web and instruction loss, at 2.57&times; lower cost when the model is released repeatedly. How much continuing helps depends on the shift: across domains it barely helps, and across languages it leaves the model worse than a fresh start.</p>
+        <div class="work-foot">
+          <div class="links">
+            <a class="btn primary" href="blog/2026/continual-stream/">Read the blog</a>
+            <button class="btn" data-bib="b-cs" aria-expanded="false">BibTeX</button>
+          </div>
+          <div class="tags"><button class="tag" data-t="opt"><i></i>Optimization</button></div>
+        </div>
+        <div class="bib" id="b-cs" hidden><button class="copy">Copy</button><pre>@misc{liang2026continualstream,
+  title        = {Can One Model Keep Learning from a Stream of Pretraining and Post-Training Data?},
+  author       = {Liang, Zhiqi and Zanette, Andrea},
+  year         = {2026},
+  howpublished = {Research blog},
+  url          = {https://zkadelzq.github.io/blog/2026/continual-stream/}
+}</pre></div>
+      </div>
+    </article>
+
+    <!-- ------------------------------------------ Stationary decoding -->
+    <article class="work rv" id="w-stationary-decoding" data-short="Stationary decoding" data-tags="opt">
+      <a class="fig art" style="--tint:#f7f5ff" href="blog/2026/stationary-decoding/" aria-label="Open the stationary decoding blog">
+        <!-- art:stationary-decoding --><svg class="art-svg" data-loop="11" viewBox="0 0 400 256" width="400" height="256" role="img" aria-label="Schematic of validation loss over training. Without weight decay the loss reaches its lowest point and then rises again, so the run has to be stopped in time. With weight decay it settles at a constant level, and a short anneal from any later point lands below the best early-stopped checkpoint.">
+          <path d="M30 22V214H384" fill="none" stroke="#c3cbd8" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+          <text x="38" y="232" fill="#5b667a">training steps &rarr;</text>
+          <text x="20" y="118" text-anchor="middle" fill="#5b667a" transform="rotate(-90 20 118)">validation loss</text>
+          <g class="loop">
+            <path d="M36 157.8 H382" stroke="#8b95a7" stroke-width="1.3" stroke-dasharray="4 4" data-a="fade .27 .3"/>
+            <path d="M40 35.7C42.6 38.5 50.2 47.1 55.4 52.8C60.5 58.5 65.6 64.6 70.7 69.9C75.8 75.2 81 80 86.1 84.8C91.2 89.5 96.3 93.7 101.5 98.4C106.6 103.2 111.7 108.1 116.8 113.3C121.9 118.4 127.1 124.3 132.2 129.2C137.3 134.2 142.4 139.2 147.5 142.9C152.7 146.6 157.8 149.4 162.9 151.5C168 153.6 173.2 154.5 178.3 155.5C183.4 156.4 188.5 156.8 193.6 157.2C198.8 157.6 203.9 157.9 209 157.8C214.1 157.7 219.2 157.2 224.4 156.6C229.5 156 234.6 155.1 239.7 154.1C244.8 153.1 250 152 255.1 150.7C260.2 149.4 265.3 147.8 270.5 146.4C275.6 144.9 280.7 143.6 285.8 141.8C290.9 140 296.1 137.9 301.2 135.5C306.3 133.1 311.4 130.3 316.5 127.5C321.7 124.8 326.8 122.1 331.9 119C337 115.8 342.2 112.3 347.3 108.7C352.4 105.1 358.3 100.7 362.6 97.3C367 93.9 371.6 89.7 373.4 88.2" fill="none" stroke="#dd6b10" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1 1" data-a="draw 0.02 0.46"/>
+            <path d="M40 23.1C42.6 25.8 50.2 34 55.4 39.1C60.5 44.2 65.6 49.4 70.7 53.9C75.8 58.5 81 62.3 86.1 66.5C91.2 70.7 96.3 74.7 101.5 79C106.6 83.4 111.7 88.2 116.8 92.7C121.9 97.3 127.1 102.2 132.2 106.4C137.3 110.6 142.4 114.6 147.5 117.8C152.7 121.1 157.8 124.1 162.9 125.8C168 127.6 173.2 127.8 178.3 128.4C183.4 129.1 189.5 129.1 193.6 129.5C197.7 129.8 200.4 130.5 202.9 130.6C205.3 130.7 206.6 130.1 208.5 129.9C210.4 129.8 212.3 129.8 214.2 129.6C216.1 129.4 218 128.7 219.9 128.8C221.8 128.8 223.7 129.9 225.6 129.9C227.5 130 229.4 128.2 231.3 128.9C233.2 129.6 235.1 133.6 237 134C238.9 134.4 240.8 132.4 242.6 131.5C244.5 130.6 246.4 128.9 248.3 128.8C250.2 128.6 252.1 130.4 254 130.5C255.9 130.5 257.8 128.5 259.7 129C261.6 129.5 263.5 133.1 265.4 133.5C267.3 133.9 269.2 131.6 271.1 131.5C273 131.4 274.9 132.8 276.8 132.7C278.6 132.7 280.5 131.4 282.4 131.1C284.3 130.7 286.2 130.4 288.1 130.9C290 131.4 291.9 133.7 293.8 134.1C295.7 134.4 297.6 133.2 299.5 132.9C301.4 132.7 303.3 133.2 305.2 132.6C307.1 131.9 309 129.4 310.9 128.9C312.8 128.5 314.7 129.1 316.5 129.8C318.4 130.5 320.3 133.3 322.2 133.2C324.1 133.2 326 129.6 327.9 129.6C329.8 129.6 331.7 133.2 333.6 133.4C335.5 133.5 337.4 130.6 339.3 130.6C341.2 130.6 343.1 132.8 345 133.4C346.9 134 348.8 134.9 350.7 134.1C352.5 133.4 354.4 129.4 356.3 129.2C358.2 129 360.1 132.3 362 133C363.9 133.6 366.8 132.9 367.7 132.9" fill="none" stroke="#1d5fd6" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1 1" data-a="draw 0.02 0.46"/>
+            <g transform="translate(209 157.8)"><circle r="5" fill="#fff" stroke="#dd6b10" stroke-width="2" data-a="pop .26 .29"/></g>
+            <path d="M259.7 129C264.7 163.1 266.7 184 271.2 184" fill="none" stroke="#0b9488" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1 1" data-a="draw 0.500 0.555"/>
+            <circle cx="259.7" cy="129" r="2.6" fill="#1d5fd6" data-a="fade 0.488 0.500"/>
+            <g transform="translate(271.2 184)"><path d="M0-6.4 6.4 0 0 6.4-6.4 0Z" fill="#0b9488" stroke="#fff" stroke-width="1.6" stroke-linejoin="round" data-a="pop 0.545 0.570"/></g>
+            <path d="M310.9 128.9C315.9 163.8 317.9 185.2 323.4 185.2" fill="none" stroke="#0b9488" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1 1" data-a="draw 0.575 0.630"/>
+            <circle cx="310.9" cy="128.9" r="2.6" fill="#1d5fd6" data-a="fade 0.563 0.575"/>
+            <g transform="translate(323.4 185.2)"><path d="M0-6.4 6.4 0 0 6.4-6.4 0Z" fill="#0b9488" stroke="#fff" stroke-width="1.6" stroke-linejoin="round" data-a="pop 0.620 0.645"/></g>
+            <path d="M362 133C367 166 369 186.3 375.6 186.3" fill="none" stroke="#0b9488" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1 1" data-a="draw 0.650 0.705"/>
+            <circle cx="362" cy="133" r="2.6" fill="#1d5fd6" data-a="fade 0.638 0.650"/>
+            <g transform="translate(375.6 186.3)"><path d="M0-6.4 6.4 0 0 6.4-6.4 0Z" fill="#0b9488" stroke="#fff" stroke-width="1.6" stroke-linejoin="round" data-a="pop 0.695 0.720"/></g>
+            <text x="376" y="79.2" text-anchor="end" fill="#9a4700" data-a="fade .44 .47">no weight decay</text>
+            <text x="189" y="116.6" fill="#0f3f9c" data-a="fade .3 .33">weight decay settles</text>
+            <text x="38" y="172.8" fill="#5b667a" data-a="fade .28 .31">best early stop</text>
+            <text x="384" y="206.2" text-anchor="end" fill="#0a6f66" data-a="fade .56 .59">short anneal, any time</text>
+          </g>
+        </svg><!-- /art -->
+      </a>
+      <div class="body">
+        <div class="venue"><span class="v blog">Research blog</span><span class="sep">&middot;</span><span class="x">Aug 2026</span></div>
+        <h3><a href="blog/2026/stationary-decoding/">Does Regularization-to-Convergence Beat Oracle Early Stopping?</a></h3>
+        <p class="authors"><b>Zhiqi Liang</b>, Andrea Zanette</p>
+        <p class="desc">A model that keeps learning has no last step, so its checkpoints cannot be chosen by early stopping. We ask whether a weight-decayed run trained to convergence can beat the best early-stopped checkpoint of an unregularized one. Under constant or cosine schedules it does so only in a narrow range of data-to-parameter ratios and epoch counts. <strong>Stationary decoding</strong> (let the run settle at a constant learning rate, then decode any point with a short anneal) beats the annealed early-stopping oracle in all but the most over-parameterized settings, over a broad range of weight decay and with no stopping rule; the conclusions hold at 2.2&times; model size.</p>
+        <div class="work-foot">
+          <div class="links">
+            <a class="btn primary" href="blog/2026/stationary-decoding/">Read the blog</a>
+            <button class="btn" data-bib="b-sd" aria-expanded="false">BibTeX</button>
+          </div>
+          <div class="tags"><button class="tag" data-t="opt"><i></i>Optimization</button></div>
+        </div>
+        <div class="bib" id="b-sd" hidden><button class="copy">Copy</button><pre>@misc{liang2026regularization,
+  title        = {Does Regularization-to-Convergence Beat Oracle Early Stopping?},
+  author       = {Liang, Zhiqi and Zanette, Andrea},
+  year         = {2026},
+  howpublished = {Research blog},
+  url          = {https://zkadelzq.github.io/blog/2026/stationary-decoding/}
+}</pre></div>
+      </div>
+    </article>
+
+    <!-- ------------------------------------------------------- KL-PG -->
+    <article class="work rv" id="w-kl-pg" data-short="KL-regularized PG" data-tags="rl theory opt">
+      <a class="fig art" style="--tint:#fff8ee" href="note/2026/kl-policy-gradient/" aria-label="Open the study note">
+        <!-- art:kl-pg --><svg class="art-svg" data-loop="10" viewBox="0 -9 400 256" width="400" height="256" role="img" aria-label="Loss contours with a policy-gradient path whose steps shrink before the optimum and a preconditioned path that reaches it">
+          <g transform="rotate(-16 246 114)" fill="none" stroke="#cfd4dd" stroke-width="1.4"><ellipse cx="246" cy="114" rx="140" ry="60"/><ellipse cx="246" cy="114" rx="106" ry="45.5"/><ellipse cx="246" cy="114" rx="74" ry="31.5"/><ellipse cx="246" cy="114" rx="44" ry="19"/><ellipse cx="246" cy="114" rx="18" ry="7.8"/></g>
+          <circle cx="246" cy="114" r="12" fill="none" stroke="#1d5fd6" stroke-opacity=".35" stroke-width="1.5"/>
+          <circle cx="246" cy="114" r="6" fill="#1d5fd6" stroke="#fff8ee" stroke-width="2"/>
+          <circle cx="56" cy="168" r="5" fill="#14171d" stroke="#fff8ee" stroke-width="2"/>
+          <text x="45" y="171.6" text-anchor="end" fill="#5b667a">start</text>
+          <text x="263" y="103" fill="#5b667a">optimum</text>
+          <g class="loop">
+            <path d="M56 168L102.2 169.3" fill="none" stroke="#dd6b10" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1 1" data-a="draw 0.030 0.070"/>
+            <path d="M102.2 169.3L136.8 166.7" fill="none" stroke="#dd6b10" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1 1" data-a="draw 0.085 0.125"/>
+            <path d="M136.8 166.7L162.3 161.4" fill="none" stroke="#dd6b10" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1 1" data-a="draw 0.140 0.180"/>
+            <path d="M162.3 161.4L180.3 155.3" fill="none" stroke="#dd6b10" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1 1" data-a="draw 0.195 0.235"/>
+            <path d="M180.3 155.3L193.2 149.5" fill="none" stroke="#dd6b10" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1 1" data-a="draw 0.250 0.290"/>
+            <path d="M193.2 149.5L202.3 144.8" fill="none" stroke="#dd6b10" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1 1" data-a="draw 0.305 0.345"/>
+            <path d="M202.3 144.8L208.6 141.4" fill="none" stroke="#dd6b10" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1 1" data-a="draw 0.360 0.400"/>
+            <path d="M208.6 141.4L213.1 139.1" fill="none" stroke="#dd6b10" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1 1" data-a="draw 0.415 0.455"/>
+            <circle cx="102.2" cy="169.3" r="4" fill="#dd6b10" stroke="#fff8ee" stroke-width="1.5" data-a="fade 0.060 0.075"/>
+            <circle cx="136.8" cy="166.7" r="4" fill="#dd6b10" stroke="#fff8ee" stroke-width="1.5" data-a="fade 0.115 0.130"/>
+            <circle cx="162.3" cy="161.4" r="4" fill="#dd6b10" stroke="#fff8ee" stroke-width="1.5" data-a="fade 0.170 0.185"/>
+            <circle cx="180.3" cy="155.3" r="4" fill="#dd6b10" stroke="#fff8ee" stroke-width="1.5" data-a="fade 0.225 0.240"/>
+            <circle cx="193.2" cy="149.5" r="4" fill="#dd6b10" stroke="#fff8ee" stroke-width="1.5" data-a="fade 0.280 0.295"/>
+            <circle cx="202.3" cy="144.8" r="4" fill="#dd6b10" stroke="#fff8ee" stroke-width="1.5" data-a="fade 0.335 0.350"/>
+            <circle cx="208.6" cy="141.4" r="4" fill="#dd6b10" stroke="#fff8ee" stroke-width="1.5" data-a="fade 0.390 0.405"/>
+            <circle cx="213.1" cy="139.1" r="4" fill="#dd6b10" stroke="#fff8ee" stroke-width="1.5" data-a="fade 0.445 0.460"/>
+            <text x="84" y="203" fill="#9a4700" data-a="fade .3 .33">policy gradient: each step shrinks</text>
+            <path d="M56 168L119.4 149.8" fill="none" stroke="#1d5fd6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1 1" data-a="draw 0.520 0.565"/>
+            <circle cx="119.4" cy="149.8" r="4" fill="#1d5fd6" stroke="#fff8ee" stroke-width="1.5" data-a="fade 0.555 0.570"/>
+            <path d="M119.4 149.8L182.9 131.6" fill="none" stroke="#1d5fd6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1 1" data-a="draw 0.580 0.625"/>
+            <circle cx="182.9" cy="131.6" r="4" fill="#1d5fd6" stroke="#fff8ee" stroke-width="1.5" data-a="fade 0.615 0.630"/>
+            <path d="M182.9 131.6L237.8 116.3" fill="none" stroke="#1d5fd6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1 1" data-a="draw 0.640 0.685"/>
+            <text x="104" y="145" text-anchor="end" fill="#0f3f9c" data-a="fade .56 .59">preconditioned</text>
+          </g>
+        </svg><!-- /art -->
+      </a>
+      <div class="body">
+        <div class="venue"><span class="v blog">Study note</span><span class="sep">&middot;</span><span class="x">2026</span></div>
+        <h3><a href="note/2026/kl-policy-gradient/">Why Does Policy-Gradient Training Stall? KL-Regularized Policy Gradient under Modern Optimizers</a></h3>
+        <p class="authors"><b>Zhiqi Liang</b> &middot; topic introduced by <a class="tl" href="https://sadhikamalladi.github.io" target="_blank" rel="noopener">Prof. Sadhika Malladi</a></p>
+        <p class="desc">Reinforcement learning stalls easily, and most of what we know about why is empirical. This note looks for the reason in theory, on a problem small enough to solve by hand: a softmax bandit trained with KL-regularized policy gradient. There the gradient <strong>factors exactly into the step toward the optimum and the covariance of the current policy</strong>, so an answer the policy has stopped sampling receives almost no update, and the run waits on a plateau that lengthens as that answer&rsquo;s probability shrinks. I then work out whether and how the natural gradient, Adam, Muon, Shampoo, and K-FAC undo this factor, and where their assumptions break. Every derivation was done by hand, without AI tools.</p>
+        <div class="work-foot">
+          <div class="links">
+            <a class="btn primary" href="note/2026/kl-policy-gradient/">Read the note</a>
+          </div>
+          <div class="tags"><button class="tag" data-t="rl"><i></i>RL</button><button class="tag" data-t="theory"><i></i>Theory</button><button class="tag" data-t="opt"><i></i>Optimization</button></div>
+        </div>
+      </div>
+    </article>
+
+    <!-- -------------------------------------------------------- TAHI -->
+    <article class="work rv" id="w-tahi" data-short="TAHI" data-tags="rl human">
+      <button class="fig" style="--tint:#fff7ec" data-full="assets/img/pubs/tahi.png" data-cap="TAHI, Figure 2 of the paper. Top: test-time adaptation, in which the agent improves as it works with one person over a sequence of tasks. Bottom: the two channels that carry what it learns, weight adaptation from preferences between earlier and later solutions, and context adaptation through memory and skills." aria-label="Enlarge figure">
+        <img src="assets/img/pubs/tahi.png" width="1580" height="1212" loading="lazy" alt="TAHI: test-time adaptation paradigm, with weight-based and context-based adaptation">
+        <span class="zoom" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="#384050" stroke-width="1.6" stroke-linecap="round"><path d="M8.5 1.5h4v4M5.5 12.5h-4v-4M12.5 1.5 8 6M1.5 12.5 6 8"/></svg></span>
+      </button>
+      <div class="body">
+        <div class="venue"><span class="v">NeurIPS 2026 Workshop (TTCL)</span><span class="sep">&middot;</span><span class="x">Under review at ICLR 2027</span></div>
+        <h3><a href="https://arxiv.org/abs/2609.04141" target="_blank" rel="noopener">Efficient Test-Time Adaptation through Human-AI Interaction</a></h3>
+        <p class="authors">Zora Zhiruo Wang, Apurva Gandhi, Rulin Shao, Aspen Chen, Jonas Mueller, <b>Zhiqi Liang</b>, <span class="rest" hidden>Jett Chen, Michael Ryan, Qianou Ma, Luxi He, Zhoujun Cheng, Andre He, Seungone Kim, Jiayi Geng, Mingqian Zheng, Weiwei Sun, Zheyuan Zhang, Xinran Zhao, Yike Wang, Abe Hou, Liwei Jiang, Pang Wei Koh, Diyi Yang, Graham Neubig, Daniel Fried</span><button class="more" aria-expanded="false">+ 19 more</button></p>
+        <p class="desc">An expert&rsquo;s standards are tacit: people recognize a good result long before they can write down the rule. TAHI is an interface for human&ndash;AI collaboration in which a person can edit the plan, the files, and an evolving rubric while the agent works, and each of these signals teaches the agent at test time. Across 30 people and 600 writing and visual-creation tasks, agents improved their solo success by 4.5&ndash;20.9% within tens of tasks, and <strong>weight updates adapted within 20 sessions using up to 88% fewer input tokens</strong> than keeping the lessons in context.</p>
+        <p class="role"><b>My role</b>Worked on weight-based adaptation and made it work in the low-data regime: training on the final artifact instead of the whole trajectory, an RL recipe that compares and combines REINFORCE, DPO, and on-policy self-distillation, the continual-learning pipeline, and the comparison with context-based adaptation.</p>
+        <div class="work-foot">
+          <div class="links">
+            <a class="btn" href="https://arxiv.org/abs/2609.04141" target="_blank" rel="noopener">Paper</a>
+            <a class="btn" href="https://github.com/zorazrw/tahi-agent-adaptation" target="_blank" rel="noopener">Code</a>
+            <button class="btn" data-bib="b-tahi" aria-expanded="false">BibTeX</button>
+          </div>
+          <div class="tags"><button class="tag" data-t="rl"><i></i>RL</button><button class="tag" data-t="human"><i></i>Human-centered AI</button></div>
+        </div>
+        <div class="bib" id="b-tahi" hidden><button class="copy">Copy</button><pre>@article{wang2026tahi,
+  title   = {Efficient Test-Time Adaptation through Human-AI Interaction},
+  author  = {Wang, Zora Zhiruo and Gandhi, Apurva and Shao, Rulin and Chen, Aspen and Mueller, Jonas and Liang, Zhiqi and others},
+  journal = {arXiv preprint arXiv:2609.04141},
+  year    = {2026}
+}</pre></div>
+      </div>
+    </article>
+
+    <!-- -------------------------------------------------- CocoaBench -->
+    <article class="work rv" id="w-cocoabench" data-short="CocoaBench" data-tags="agents human">
+      <button class="fig" style="--tint:#f8f3ea" data-full="assets/img/pubs/cocoabench.jpg" data-cap="CocoaBench, Figure 1 of the paper. One task, three capabilities: the agent has to read a group chat, recognize products visually on a shopping site, search for nutrition facts, and write code to pick the best items." aria-label="Enlarge figure">
+        <img src="assets/img/pubs/cocoabench.jpg" width="1680" height="959" loading="lazy" alt="A CocoaBench task that requires vision, search, and coding">
+        <span class="zoom" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="#384050" stroke-width="1.6" stroke-linecap="round"><path d="M8.5 1.5h4v4M5.5 12.5h-4v-4M12.5 1.5 8 6M1.5 12.5 6 8"/></svg></span>
+      </button>
+      <div class="body">
+        <div class="venue"><span class="v">COLM 2026</span></div>
+        <h3><a href="https://arxiv.org/abs/2604.11201" target="_blank" rel="noopener">CocoaBench: Evaluating Unified Digital Agents in the Wild</a></h3>
+        <p class="authors">Shibo Hao*, Zhining Zhang*, <b>Zhiqi Liang*</b>, Tianyang Liu*, <span class="rest" hidden>Yuheng Zha, Qiyue Gao, Jixuan Chen, Zilong Wang, Zhoujun Cheng, Haoxiang Zhang, Junli Wang, Hexi Jin, Boyuan Zheng, Kun Zhou, Yu Wang, Feng Yao, Licheng Liu, Yijiang Li, Zhifei Li, Zhengtao Han, Pracha Promthaw, Tommaso Cerruti, Xiaohan Fu, Ziqiao Ma, Jingbo Shang, Lianhui Qin, Julian McAuley, Eric P. Xing, Zhengzhong Liu, Rupesh Kumar Srivastava, Zhiting Hu</span><button class="more" aria-expanded="false">+ 27 more</button></p>
+        <p class="desc">Agents are now strong at vision, search, and coding taken one at a time. CocoaBench recasts long-horizon reasoning as <strong>capability composition</strong>: can an agent combine the three as a task&rsquo;s demands change, as flexibly and efficiently as a person does? With the same model, success falls from 37.5&ndash;52.4% on tasks that pair two capabilities to 26.2% when all three are required. A taxonomy of nine failure patterns shows why, including a code-first bias: agents reach for code even where a visual path is plainly faster.</p>
+        <p class="role"><b>My role</b>Co-first author. Co-reframed the problem around capability composition and co-built the CocoaBench dataset; led the CocoaAgent infra, which gives every frontier model the same general-purpose tools and runs the cross-model evaluation. My capability ablations exposed the code-first bias (without direct vision: 1.7&times; the output tokens and 1.75&times; the tool calls). Further analysis of my own: <a class="tl" href="https://flawless-vinca-feb.notion.site/Generality-Through-Composition-and-Invariance-38381fd3242580f187c7ebb2b173c492?source=copy_link" target="_blank" rel="noopener">Generality through Composition and Invariance</a>.</p>
+        <div class="work-foot">
+          <div class="links">
+            <a class="btn" href="https://arxiv.org/abs/2604.11201" target="_blank" rel="noopener">Paper</a>
+            <a class="btn" href="https://cocoabench.github.io/" target="_blank" rel="noopener">Project</a>
+            <button class="btn" data-bib="b-cocoa" aria-expanded="false">BibTeX</button>
+          </div>
+          <div class="tags"><button class="tag" data-t="agents"><i></i>Agents</button><button class="tag" data-t="human"><i></i>Human-centered AI</button></div>
+        </div>
+        <div class="bib" id="b-cocoa" hidden><button class="copy">Copy</button><pre>@inproceedings{hao2026cocoabench,
+  title     = {CocoaBench: Evaluating Unified Digital Agents in the Wild},
+  author    = {Hao, Shibo and Zhang, Zhining and Liang, Zhiqi and Liu, Tianyang and others},
+  booktitle = {Conference on Language Modeling (COLM)},
+  year      = {2026},
+  url       = {https://cocoabench.github.io/}
+}</pre></div>
+      </div>
+    </article>
+
+    <!-- ------------------------------------------------------ Mem-α -->
+    <article class="work rv" id="w-mem-alpha" data-short="Mem-&alpha;" data-tags="rl agents">
+      <button class="fig" style="--tint:#eef7ee" data-full="assets/img/pubs/mem-alpha.png" data-cap="Mem-α, Figure 2 of the paper: the training framework. The agent updates its memory one chunk at a time; a fixed language model then answers questions from the final memory alone, and the rewards (accuracy, tool-call validity, compression, memory quality) train the agent." aria-label="Enlarge figure">
+        <img src="assets/img/pubs/mem-alpha.png" width="1620" height="783" loading="lazy" alt="Training framework of Mem-alpha">
+        <span class="zoom" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="#384050" stroke-width="1.6" stroke-linecap="round"><path d="M8.5 1.5h4v4M5.5 12.5h-4v-4M12.5 1.5 8 6M1.5 12.5 6 8"/></svg></span>
+      </button>
+      <div class="body">
+        <div class="venue"><span class="v">arXiv 2025</span><span class="hl"><svg viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><path d="M6 .8 7.5 4.2l3.7.4-2.8 2.5.8 3.7L6 8.9 2.8 10.8l.8-3.7L.8 4.6l3.7-.4z"/></svg>150+ citations</span></div>
+        <h3><a href="https://arxiv.org/abs/2509.25911" target="_blank" rel="noopener">Mem-&alpha;: Learning Memory Construction via Reinforcement Learning</a></h3>
+        <p class="authors">Yu Wang, Ryuichi Takanobu, <b>Zhiqi Liang</b>, Yuzhen Mao, Yuanzhe Hu, Julian McAuley, Xiaojian Wu</p>
+        <p class="desc">People filter what they read before they reason about it. Mem-&alpha; gives a model the same step: the agent reads a long input chunk by chunk and learns, with reinforcement learning, what to write into core, semantic, and episodic memory before it ever sees the question. Trained on sequences of at most 30K tokens, it <strong>generalizes to inputs over 400K tokens, 13&times; longer</strong>.</p>
+        <p class="role"><b>My role</b>Built the memory agent, including its memory stores and the pipeline that feeds a long context through it; worked on the RL training infra, on reward design and its ablations, and on the evaluation against reproduced memory baselines.</p>
+        <div class="work-foot">
+          <div class="links">
+            <a class="btn" href="https://arxiv.org/abs/2509.25911" target="_blank" rel="noopener">Paper</a>
+            <a class="btn" href="https://github.com/wangyu-ustc/Mem-alpha" target="_blank" rel="noopener">Code <span class="star">&#9733; 228</span></a>
+            <a class="btn" href="https://huggingface.co/YuWangX/Memalpha-4B" target="_blank" rel="noopener">Model</a>
+            <a class="btn" href="https://huggingface.co/datasets/YuWangX/Memalpha" target="_blank" rel="noopener">Data</a>
+            <button class="btn" data-bib="b-mem" aria-expanded="false">BibTeX</button>
+          </div>
+          <div class="tags"><button class="tag" data-t="rl"><i></i>RL</button><button class="tag" data-t="agents"><i></i>Agents</button></div>
+        </div>
+        <div class="bib" id="b-mem" hidden><button class="copy">Copy</button><pre>@article{wang2025memalpha,
+  title   = {Mem-$\alpha$: Learning Memory Construction via Reinforcement Learning},
+  author  = {Wang, Yu and Takanobu, Ryuichi and Liang, Zhiqi and Mao, Yuzhen and Hu, Yuanzhe and McAuley, Julian and Wu, Xiaojian},
+  journal = {arXiv preprint arXiv:2509.25911},
+  year    = {2025}
+}</pre></div>
+      </div>
+    </article>
+
+    <!-- -------------------------------------------------------- DNC 2 -->
+    <article class="work rv" id="w-dnc2" data-short="Graph distillation" data-tags="sys theory opt">
+      <button class="fig" style="--tint:#fbf6e6" data-full="assets/img/pubs/dnc2.png" data-cap="Top: non-feed-forward traffic creates a cyclic dependency between flows, resolved with stopped sequences. Bottom: each network becomes a graph of server and flow nodes with path-ordering edges; a graph transformer learns from exact results and is distilled into small graph networks." aria-label="Enlarge figure">
+        <img src="assets/img/pubs/dnc2.png" width="1680" height="660" loading="lazy" alt="Non-feed-forward worst-case delay analysis and graph knowledge distillation pipeline">
+        <span class="zoom" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="#384050" stroke-width="1.6" stroke-linecap="round"><path d="M8.5 1.5h4v4M5.5 12.5h-4v-4M12.5 1.5 8 6M1.5 12.5 6 8"/></svg></span>
+      </button>
+      <div class="body">
+        <div class="venue"><span class="v">In submission</span><span class="sep">&middot;</span><span class="x">2026</span></div>
+        <h3><a href="https://drive.google.com/file/d/1qUEkHf120mWKJgMFJeWoOmdkF5AEFZyR/view?usp=drive_link" target="_blank" rel="noopener">Efficient Worst-Case Delay Analysis of Networked Cyber-Physical Systems via Graph-Based Knowledge Distillation and Network Calculus</a></h3>
+        <p class="authors"><b>Zhiqi Liang*</b>, Shuai Peng*, Jiayi Li, Xiaoguang Ma, Huan Yang</p>
+        <p class="desc">Real industrial networks carry non-feed-forward traffic, whose cyclic dependencies rule out an optimization formulation and make exact symbolic analysis exponential in network size. We model each network as a graph of servers and flows, train a graph transformer on exact results, and distill it into small graph networks that fit on edge devices. The students run at least <strong>2&times; faster and are more accurate than the same networks trained alone</strong> (for example, 4.76% &rarr; 2.65% error), on 5,000 snapshots of real substation networks.</p>
+        <p class="role"><b>My role</b>Co-first author. Designed the graph model of servers and flows that handles cyclic traffic, and introduced the high-performance distillation method that carries the accuracy of a large-scale graph transformer into small graph networks, which is what makes the analysis light enough for edge devices.</p>
+        <div class="work-foot">
+          <div class="links">
+            <a class="btn" href="https://drive.google.com/file/d/1qUEkHf120mWKJgMFJeWoOmdkF5AEFZyR/view?usp=drive_link" target="_blank" rel="noopener">Manuscript</a>
+          </div>
+          <div class="tags"><button class="tag" data-t="sys"><i></i>ML systems</button><button class="tag" data-t="theory"><i></i>Theory</button><button class="tag" data-t="opt"><i></i>Optimization</button></div>
+        </div>
+      </div>
+    </article>
+
+    <!-- -------------------------------------------------------- DNC 1 -->
+    <article class="work rv" id="w-dnc1" data-short="Worst-case delay" data-tags="sys theory opt">
+      <button class="fig" style="--tint:#f3f5f9;aspect-ratio:5/4.18" data-full="assets/img/pubs/dnc1.png" data-cap="Deterministic network calculus in one picture: an arrival curve bounds the traffic entering a server, a service curve bounds what the server guarantees, and the largest horizontal gap between the two is the worst-case delay." aria-label="Enlarge figure">
+        <img src="assets/img/pubs/dnc1-panels.png" width="1500" height="1226" loading="lazy" alt="Network calculus in four panels: input flow and arrival curve, server, service curve, and the resulting performance bounds with maximum delay and maximum backlog">
+        <span class="zoom" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="#384050" stroke-width="1.6" stroke-linecap="round"><path d="M8.5 1.5h4v4M5.5 12.5h-4v-4M12.5 1.5 8 6M1.5 12.5 6 8"/></svg></span>
+      </button>
+      <div class="body">
+        <div class="venue"><span class="v">SRDS 2024</span></div>
+        <h3><a href="https://ieeexplore.ieee.org/abstract/document/10806598" target="_blank" rel="noopener">Efficient Exploration on Worst-Case Delay Performance of Networked Industrial Control Systems via Network Calculus and Deep Learning</a></h3>
+        <p class="authors"><b>Zhiqi Liang</b>, Jiajie Zeng, Shuai Peng, Xiaoguang Ma, Huan Yang</p>
+        <p class="desc">Industrial Ethernet needs an upper bound on its worst-case delay, since a single late packet can bring a system down. We formulate network-wide worst-case delay bounding as a mixed-integer linear program whose exact solution enumerates exponentially many event orderings, and train a graph network with contrastive learning to predict which ordering is worth solving. The results <strong>stayed within two percent of the exact ones while average runtime fell from 13,752 s to about 11 s</strong>, roughly 1,200&times; faster.</p>
+        <p class="role"><b>My role</b>First author. Formulated the delay analysis as a mixed-integer linear program with my advisor and extended it from single flows to the whole network; proposed and implemented the graph contrastive learning that picks the ordering worth solving.</p>
+        <div class="work-foot">
+          <div class="links">
+            <a class="btn" href="https://ieeexplore.ieee.org/abstract/document/10806598" target="_blank" rel="noopener">Paper</a>
+            <button class="btn" data-bib="b-dnc1" aria-expanded="false">BibTeX</button>
+          </div>
+          <div class="tags"><button class="tag" data-t="sys"><i></i>ML systems</button><button class="tag" data-t="theory"><i></i>Theory</button><button class="tag" data-t="opt"><i></i>Optimization</button></div>
+        </div>
+        <div class="bib" id="b-dnc1" hidden><button class="copy">Copy</button><pre>@inproceedings{liang2024wcd,
+  title     = {Efficient Exploration on Worst-Case Delay Performance of Networked Industrial Control Systems via Network Calculus and Deep Learning},
+  author    = {Liang, Zhiqi and Zeng, Jiajie and Peng, Shuai and Ma, Xiaoguang and Yang, Huan},
+  booktitle = {43rd International Symposium on Reliable Distributed Systems (SRDS)},
+  pages     = {1--12},
+  year      = {2024}
+}</pre></div>
+      </div>
+    </article>
+
+    </div>
+    <p class="empty" id="worksEmpty" hidden>Nothing under this topic yet.</p>
+  </div>
+</section>
+
+<!-- =========================================================== NOTES -->
+<section class="band soft" id="notes">
+  <div class="wrap">
+    <div class="sec-head"><h2>Notes</h2></div>
+    <p class="notes-intro">Study notes from learning the foundations. I work through each derivation by hand and in my own words, to find out what I have actually understood.</p>
+    <div class="note-cols">
+      <div class="note-stack">
+      <div class="note-col opt rv">
+        <header>
+          <span class="note-ico"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="10" cy="10" rx="8" ry="5" transform="rotate(-20 10 10)"/><ellipse cx="10" cy="10" rx="4" ry="2.4" transform="rotate(-20 10 10)"/><circle cx="10" cy="10" r=".8" fill="currentColor"/></svg></span>
+          <h3>Optimization basics</h3>
+        </header>
+        <a class="note" href="https://flawless-vinca-feb.notion.site/Numerical-Optimization-From-Local-Geometry-to-Adaptive-Algorithms-38681fd32425802ea5eaf399d39c059a?source=copy_link" target="_blank" rel="noopener">
+          <h4>Numerical Optimization: From Local Geometry to Adaptive Algorithms</h4>
+          <p>How far a local Taylor model can be trusted, and what each order of it buys: zero-order search, gradient descent, Newton&rsquo;s method, then momentum and the Adagrad family as affordable stand-ins for curvature.</p>
+          <span class="where">Notion <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 2.5h5v5M9.5 2.5l-7 7"/></svg></span>
+        </a>
+        <a class="note" href="https://flawless-vinca-feb.notion.site/Stochastic-Search-Optimization-in-Distribution-Space-38681fd32425803baaf0c104cd1f44de?source=copy_link" target="_blank" rel="noopener">
+          <h4>Stochastic Search: Optimization in Distribution Space</h4>
+          <p>When the objective is a black box, optimize a distribution over inputs instead: simulated annealing, the cross-entropy method, and the search gradient, which is policy gradient under another name.</p>
+          <span class="where">Notion <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 2.5h5v5M9.5 2.5l-7 7"/></svg></span>
+        </a>
+      </div>
+
+      <div class="note-col sys rv">
+        <header>
+          <span class="note-ico"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="14" height="4" rx="1.3"/><rect x="3" y="8" width="14" height="4" rx="1.3"/><rect x="3" y="13" width="14" height="4" rx="1.3"/><path d="M5.5 5h.01M5.5 10h.01M5.5 15h.01"/></svg></span>
+          <h3>Deep learning systems</h3>
+        </header>
+        <a class="note" href="https://flawless-vinca-feb.notion.site/Deep-Learning-Systems-A-Ground-Up-Technical-Survey-38681fd324258059b4cadfd2b203b910?source=copy_link" target="_blank" rel="noopener">
+          <h4>Deep Learning Systems: A Ground-Up Technical Survey</h4>
+          <p>The training stack layer by layer: dataflow graphs and autodiff, operator optimization, ML compilation, memory management, quantization, LLM serving, and distributed parallelism.</p>
+          <span class="where">Notion <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 2.5h5v5M9.5 2.5l-7 7"/></svg></span>
+        </a>
+      </div>
+      </div>
+
+      <div class="note-col rl rv">
+        <header>
+          <span class="note-ico"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="10" r="2.4"/><circle cx="15" cy="5" r="2.4"/><circle cx="15" cy="15" r="2.4"/><path d="M7.2 9 12.8 6M7.2 11l5.6 3"/></svg></span>
+          <h3>Reinforcement learning</h3>
+        </header>
+        <a class="note" href="https://flawless-vinca-feb.notion.site/Reinforcement-Learning-From-Bellman-Equations-to-Policy-Gradient-38681fd324258035bbefdeb7fb77d1c9?source=copy_link" target="_blank" rel="noopener">
+          <h4>Reinforcement Learning: From Bellman Equations to Policy Gradient</h4>
+          <p>From MDPs and the Bellman fixed-point equations to TD and Q-learning, then REINFORCE with advantages, and the performance difference lemma behind TRPO and PPO.</p>
+          <span class="where">Notion <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 2.5h5v5M9.5 2.5l-7 7"/></svg></span>
+        </a>
+        <a class="note" href="https://flawless-vinca-feb.notion.site/Beyond-Policy-Gradient-Direct-Preference-Optimization-and-On-Policy-Distillation-38781fd324258011b1f4db75b7f14453?source=copy_link" target="_blank" rel="noopener">
+          <h4>Beyond Policy Gradient: Direct Preference Optimization and On-Policy Distillation</h4>
+          <p>How the closed-form optimum of the RLHF objective turns preference learning into classification (DPO), and how on-policy distillation reads as RL with a log-ratio reward.</p>
+          <span class="where">Notion <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 2.5h5v5M9.5 2.5l-7 7"/></svg></span>
+        </a>
+        <a class="note" href="note/2026/kl-policy-gradient/">
+          <h4>Why Does Policy-Gradient Training Stall? KL-Regularized Policy Gradient under Modern Optimizers</h4>
+          <p>The gradient of a softmax bandit derived by hand, why training stalls once the policy concentrates, and what Adam, Muon, Shampoo, and K-FAC do about it, seen through the geometry each one assumes.</p>
+          <span class="where">On this site <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6h7M6.5 3l3 3-3 3"/></svg></span>
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================================================= EDUCATION -->
+<section class="band" id="education">
+  <div class="wrap">
+    <div class="sec-head"><h2>Education</h2></div>
+    <div class="rows">
+      <div class="row rv">
+        <img class="logo round" src="assets/img/logos/ucsd.png" width="56" height="56" alt="" loading="lazy">
+        <div>
+          <h3>University of California San Diego</h3>
+          <p class="sub">M.S. in Computer Science</p>
+          <p class="det">Advised by Prof. Julian McAuley and Prof. Zhiting Hu. Coursework: Probabilistic Reasoning and Learning (A), Search and Optimization (A), Deep Learning Systems (A+).</p>
+        </div>
+        <div class="when">Sep 2025 &ndash; Mar 2027<small>expected</small></div>
+      </div>
+      <div class="row rv">
+        <img class="logo" src="assets/img/logos/aberdeen.png" width="56" height="56" alt="" loading="lazy">
+        <div>
+          <h3>University of Aberdeen</h3>
+          <p class="sub">B.Sc. in Management Information Systems</p>
+          <p class="det"><b>First-Class Honours</b>, ranked first in the program.</p>
+        </div>
+        <div class="when">Sep 2021 &ndash; Jun 2025</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================== TEACHING & SERVICE -->
+<section class="band soft" id="teaching">
+  <div class="wrap">
+    <div class="sec-head"><h2>Teaching &amp; Service</h2></div>
+    <div class="duo">
+      <div class="card rv">
+        <h3><i></i>Teaching and mentoring</h3>
+        <div class="item">
+          <h4>Guest sessions, Data Mining and Visualization</h4>
+          <p class="meta">University of Aberdeen</p>
+          <p>Gave several sessions on mathematical modeling and on what competitions had taught me.</p>
+        </div>
+        <div class="item">
+          <h4>Mentoring younger undergraduates</h4>
+          <p class="meta">University of Aberdeen</p>
+          <p>On our follow-up paper on worst-case delay analysis, helped younger undergraduates think through their experiments.</p>
+        </div>
+      </div>
+      <div class="card svc rv">
+        <h3><i></i>Service</h3>
+        <div class="item">
+          <h4>Head of the Secretary Division, University Student Council</h4>
+          <p class="meta">Jul 2022 &ndash; Jun 2023</p>
+          <p>Took charge of surveys, planning, and organization for student events, and led senior members in training new ones for a smooth transition between cohorts.</p>
+        </div>
+        <div class="item">
+          <h4>Head of the Technology Research Division, Aberdeen Institute of Data Science &amp; Artificial Intelligence</h4>
+          <p class="meta">Nov 2021 &ndash; Jun 2022</p>
+          <p>Organized events that connected students with engineers from industry.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================= HONORS & AWARDS -->
+<section class="band" id="honors">
+  <div class="wrap">
+    <div class="sec-head"><h2>Honors &amp; Awards</h2></div>
+    <ul class="honors">
+      <li class="honor"><span class="medal"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="6" r="4"/><path d="m5.5 9.3-1 5.2L8 12.7l3.5 1.8-1-5.2"/></svg></span><div><b>First-Class Honours, ranked first in the program</b> <span>&middot; University of Aberdeen</span></div><time>2025</time></li>
+      <li class="honor"><span class="medal"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="6" r="4"/><path d="m5.5 9.3-1 5.2L8 12.7l3.5 1.8-1-5.2"/></svg></span><div><b>First Prize, China Open Source Software Innovation Competition</b> <span>&middot; &yen;60,000 award</span></div><time>2023</time></li>
+      <li class="honor"><span class="medal"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="6" r="4"/><path d="m5.5 9.3-1 5.2L8 12.7l3.5 1.8-1-5.2"/></svg></span><div><b>First Prize, &ldquo;Challenge Cup&rdquo; National Undergraduate Curricular Academic Science and Technology Works by Race</b></div><time>2023</time></li>
+      <li class="honor"><span class="medal"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="6" r="4"/><path d="m5.5 9.3-1 5.2L8 12.7l3.5 1.8-1-5.2"/></svg></span><div><b>Silver Award, China International College Students&rsquo; Innovation Competition</b></div><time>2023</time></li>
+      <li class="honor"><span class="medal"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="6" r="4"/><path d="m5.5 9.3-1 5.2L8 12.7l3.5 1.8-1-5.2"/></svg></span><div><b>Finalist, Mathematical Contest in Modeling (MCM/ICM)</b></div><time>2023</time></li>
+      <li class="honor"><span class="medal"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="6" r="4"/><path d="m5.5 9.3-1 5.2L8 12.7l3.5 1.8-1-5.2"/></svg></span><div><b>Outstanding Innovation Award</b> <span>&middot; top 1%</span></div><time>2023</time></li>
+      <li class="honor"><span class="medal"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="6" r="4"/><path d="m5.5 9.3-1 5.2L8 12.7l3.5 1.8-1-5.2"/></svg></span><div><b>First-Class Scholarship</b> <span>&middot; top 2%</span></div><time>2021&ndash;2022</time></li>
+    </ul>
+  </div>
+</section>
+
+<!-- ================================================= BEYOND RESEARCH -->
+<section class="band soft tight" id="beyond">
+  <div class="wrap">
+    <div class="sec-head"><h2>Beyond Research</h2></div>
+    <div class="beyond rv">
+      <p>I take photographs and keep a notebook of sentences that move me. I love animated films, above all those of Miyazaki, Disney, and Pixar, and one line from <em>Ratatouille</em> has stayed with me.</p>
+      <blockquote class="quote">
+        <p>&ldquo;Not everyone can become a great artist; but a great artist can come from anywhere.&rdquo;</p>
+        <footer>Ratatouille (2007)</footer>
+      </blockquote>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>&copy; 2026 Zhiqi Liang &middot; San Diego, California</span>
+    <span>Last updated December 2026 &middot; <a href="#about">Back to top &uarr;</a></span>
+  </div>
+</footer>
+
+<div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Figure" hidden>
+  <button class="lb-close" id="lbClose" aria-label="Close">&times;</button>
+  <figure><img id="lbImg" alt=""><figcaption id="lbCap"></figcaption></figure>
+</div>
+
+<script src="assets/js/site.js" defer></script>
+</body>
+</html>

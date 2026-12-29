@@ -1,0 +1,592 @@
+<!doctype html>
+<html lang="en" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Does Regularization-to-Convergence Beat Oracle Early Stopping? · Zhiqi Liang</title>
+<meta name="description" content="Early stopping needs a last step to look back from. A weight-decayed run can do without one: let it settle at a constant learning rate, decode any point with a short anneal, and it beats the early-stopping oracle across a wide range of weight decay.">
+<meta property="og:title" content="Does Regularization-to-Convergence Beat Oracle Early Stopping?">
+<meta property="og:description" content="Stationary decoding: let a weight-decayed run settle at a constant learning rate, then decode any point with a short anneal. No stopping rule anywhere.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://zkadelzq.github.io/blog/2026/stationary-decoding/">
+<link rel="canonical" href="https://zkadelzq.github.io/blog/2026/stationary-decoding/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231d5fd6'/%3E%3Ctext x='32' y='43' font-family='Helvetica,Arial,sans-serif' font-size='30' font-weight='700' fill='%23fff' text-anchor='middle'%3EZL%3C/text%3E%3C/svg%3E">
+<link rel="preload" href="../../../assets/fonts/HankenGrotesk-var-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../../assets/vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../../../assets/css/site.css">
+<link rel="stylesheet" href="../../../assets/css/article.css">
+<script>document.documentElement.classList.remove('no-js');</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<nav class="nav" id="nav" data-solid aria-label="Primary">
+  <div class="wrap">
+    <a class="brand" href="../../../">Zhiqi Liang</a>
+    <button class="nav-toggle" id="navToggle" aria-label="Open menu" aria-expanded="false" aria-controls="navLinks">
+      <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 6.5h16M3 11h16M3 15.5h16"/></svg>
+    </button>
+    <div class="nav-links" id="navLinks">
+      <a href="../../../#about">About</a>
+      <a href="../../../#research" class="on">Research</a>
+      <a href="../../../#notes">Notes</a>
+      <a href="../../../#education">Education</a>
+      <a href="../../../#teaching">Teaching &amp; Service</a>
+      <a href="../../../#honors">Honors</a>
+      <a href="../../../#beyond">Beyond</a>
+    </div>
+  </div>
+</nav>
+
+<main id="main">
+<header class="post-head">
+  <div class="wrap">
+    <div class="inner">
+      <p class="crumb"><a href="../../../">Zhiqi Liang</a><span class="sep">&rsaquo;</span><a href="../../../#work">Research</a><span class="sep">&rsaquo;</span><span class="here">Stationary decoding</span></p>
+      <p class="post-date"><span class="kind">Research blog</span><span class="dot">&middot;</span>August 31, 2026</p>
+      <h1>Does Regularization-to-Convergence Beat Oracle Early Stopping?</h1>
+      <p class="dek">Early stopping needs a last step to look back from. A weight-decayed run can do without one: let it settle at a constant learning rate, decode any point with a short anneal, and it beats the early-stopping oracle across a wide range of weight decay.</p>
+      <div class="byline">
+        <img src="../../../assets/img/zhiqi-liang-small.jpg" width="38" height="38" alt="">
+        <span>By <a href="../../../">Zhiqi Liang</a></span>
+      </div>
+    </div>
+
+    <figure class="post-hero">
+      <div class="hero-card">
+        <div id="c-hero"></div>
+        <figcaption class="cap">Each point is one data budget at the protocol&rsquo;s best weight decay, on the 13.8M-parameter model. Zero is the early-stopping oracle <em>after it receives its own anneal</em>, the strongest baseline we could build. Computed from <a class="tl" href="#tab-abs">Table 3</a>; hover for the losses behind each point.</figcaption>
+      </div>
+    </figure>
+  </div>
+</header>
+
+<div class="wrap post-grid">
+  <aside class="toc" aria-label="Contents">
+    <h2>Contents</h2>
+    <ol>
+      <li><a href="#in-short">In short</a></li>
+      <li><a href="#why">Why ask this</a></li>
+      <li><a href="#question">The question</a></li>
+      <li><a href="#setup">Setup</a></li>
+      <li><a href="#results">Results</a>
+        <ol>
+          <li><a href="#constant">Constant learning rate</a></li>
+          <li><a href="#cosine">Cosine</a></li>
+          <li><a href="#decode">Stationary decoding</a></li>
+          <li><a href="#scale">A larger model</a></li>
+        </ol>
+      </li>
+      <li><a href="#takeaways">Takeaways</a></li>
+      <li><a href="#next">What comes next</a></li>
+      <li><a href="#cite">Citation</a></li>
+    </ol>
+    <div class="toc-foot"><a href="../../../#work">&larr; Selected papers</a><a href="#main">&uarr; Back to top</a></div>
+  </aside>
+
+  <article class="prose">
+
+    <section class="tldr" id="in-short" aria-labelledby="in-short-h">
+      <h2 id="in-short-h">In short</h2>
+      <ul>
+        <li><strong>The question.</strong> Can a weight-decayed model trained to convergence beat the best early-stopped checkpoint of an unregularized one? If it can, checkpoints no longer depend on knowing where training ends, which a model that keeps learning never knows.</li>
+        <li><strong>It depends on the learning-rate schedule.</strong> At a constant learning rate the answer is yes at a single data budget out of six, a narrow band of tokens per parameter \(D/N\). Under cosine the endpoint wins once there are enough tokens per parameter (from \(D/N\approx1.2\) on the small model, 0.27 on the larger one) and loses when the data are repeated for too many epochs: with enough epochs every endpoint overfits again.</li>
+        <li><strong>Stationary decoding works broadly.</strong> Let the constant-rate run reach its stationary phase, then decode any checkpoint with a short anneal. From 4M to 64M tokens this beats the oracle even after the oracle receives its own anneal, and it matches or beats cosine. No stopping rule and no horizon enter anywhere.</li>
+        <li><strong>Weight decay becomes easy to choose.</strong> Outside the most over-parameterized settings, where the model is far larger than its data, the choice is forgiving: at 8M and 16M tokens, three and four adjacent grid values of \(\lambda\) (a 4&times; and an 8&times; range) all beat the annealed oracle after decoding.</li>
+        <li><strong>It holds at a larger scale.</strong> With 2.2&times; the parameters the shapes are the same and the gaps grow 1.4&ndash;1.7&times;.</li>
+      </ul>
+    </section>
+
+    <h2 id="why"><span class="no">01</span>Why ask this</h2>
+    <p class="lead">Nearly every tool we use to train a language model assumes an ending. A cosine schedule has to be told its last step before it takes the first one. Early stopping looks back over a finished run and keeps the checkpoint with the lowest validation loss.</p>
+    <p>Both serve well when training is a job with a deadline. Now suppose we want a model that keeps learning: new data keep arriving, compute is there to use, and no step is the last one. A cosine schedule then has no horizon \(T\) to anneal toward. Early stopping has no finished run to look back over, and its regularizing effect comes from halting early, which is the one thing such a model can never do. Two small questions have to be answered again: which learning-rate schedule to run, and how to choose the checkpoint to release.</p>
+    <p>Kim et al. <a class="cite" href="#ref-1">[1]</a> offer a hint. In <em>Pre-training under Infinite Compute</em> they hold the data fixed, let compute grow, and find that a well-tuned weight decay lets a model train for many more epochs and end up better than an unregularized one. Prof. Andrea Zanette turned that observation into a sharper question, and this post is my attempt to answer it:</p>
+    <p class="q">Does a properly regularized model trained to convergence beat the best early-stopped checkpoint of an unregularized run?</p>
+    <p>If it does, the training objective by itself defines a good solution. We could train toward it for as long as we like and take a model whenever we need one, with no rule for when to stop.</p>
+    <div class="callout plain">
+      <span class="label">Scope</span>
+      <p>The data in this post are fixed: one dataset, repeated for many epochs. We remove the horizon and keep the distribution. Removing both would be continual learning proper, and a way to choose checkpoints without early stopping is a precondition for it. The <a class="tl" href="../continual-stream/">companion post</a> takes the next step and lets the data change.</p>
+    </div>
+
+    <h2 id="question"><span class="no">02</span>The question</h2>
+    <p>Let \(x_n(\lambda)\) be the model after \(n\) gradient steps at weight decay \(\lambda\), and let \(\min_n L_{\mathrm{val}}(x_n(0))\) be a strong <strong>oracle baseline</strong>: it uses validation loss to choose the stopping step of the unregularized run. The question is whether</p>
+    <div class="eq boxed">$$\exists\,\lambda>0:\qquad L_\infty(\lambda)\;&lt;\;\min_n\,L_{\mathrm{val}}\big(x_n(0)\big)\,?$$</div>
+    <p>If the left side wins, the ad hoc stopping rule is unnecessary. This matters most once compute stops being the constraint <a class="cite" href="#ref-1">[1]</a>: a run that needs no stopping rule can be resumed, extended, and fed new data without deciding in advance when it ends.</p>
+    <p>We measured three things: the \(n\to\infty\) behavior of the whole trajectory for each \(\lambda\), beyond its endpoint; whether a winning \(\lambda\) exists; and how the verdict moves with tokens per parameter, \(D/N\), for data budgets \(D\) from 1M to 213.9M tokens (the full pool) and two model sizes \(N\).</p>
+
+    <h2 id="setup"><span class="no">03</span>Setup</h2>
+    <p>We match <em>Pre-training under Infinite Compute</em> <a class="cite" href="#ref-1">[1]</a> unless stated: its exact DCLM pool <a class="cite" href="#ref-6">[6]</a>, nested data subsets, one fixed permutation reused every epoch, AdamW with \(\beta=(0.9,0.95)\), gradient clipping at 1.0, batches of 64 &times; 512 tokens, learning rate \(3\times10^{-3}\) (their small-model optimum), and no dropout. The main deviation: we use nanoGPT&rsquo;s GPT-2 architecture and BPE tokenizer <a class="cite" href="#ref-7">[7]</a>, where the paper uses Llama-3.</p>
+
+    <div class="table-wrap">
+      <div class="table-title">Table 1. Two models</div>
+      <div class="table-sub">A prototype (P0) and a scale-up (S1). P0 is 94% embeddings, which makes it an extreme test of over-parameterization.</div>
+      <div class="table-scroll">
+        <table class="data">
+          <thead><tr><th></th><th>Layers &times; width</th><th class="num">Total \(N\)</th><th class="num">Non-embedding</th><th>Chinchilla \(D\) (= 20\(N\))</th></tr></thead>
+          <tbody>
+            <tr><th>P0</th><td>1 &times; 256</td><td class="num">13.8M</td><td class="num">0.79M (6%)</td><td>276M (&asymp; full pool + 29%)</td></tr>
+            <tr><th>S1</th><td>6 &times; 384</td><td class="num">30.1M</td><td class="num">10.6M (35%)</td><td>603M</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <h3 id="budget">A fixed, large step budget stands in for \(n\to\infty\)</h3>
+    <p>Every run gets <strong>29,280 steps</strong>, or 959M tokens processed. The number of epochs is then 959M/\(D\), and all trajectories overlay on the same step axis. The budget is many times AdamW&rsquo;s weight-norm equilibration time \(\tau\approx1/(\eta\lambda)\) for every \(\lambda\) we test (about 9&times; at the smallest nonzero \(\lambda\) and thousands of times at the largest), and equal compute per run keeps the comparisons fair.</p>
+
+    <h3 id="protocols">Three learning-rate protocols</h3>
+    <p>The answer turned out to depend on this choice, so we ran all three.</p>
+
+    <figure class="fig-block" id="fig-1">
+      <div class="fig-title">Three ways to read out a model</div>
+      <div class="fig-sub">Learning rate against training step. Diamonds mark where the validation loss is read.</div>
+      <div class="schema tri">
+        <svg class="tri-all" viewBox="0 0 780 232" role="img" aria-label="Schematic of three learning-rate protocols: constant forever, cosine decay to zero over a fixed budget, and a constant trunk with short anneal branches">
+          <defs>
+            <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1 9 5 1 9" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker>
+          </defs>
+          <g id="p3-all">
+          <!-- panel frames -->
+          <g fill="#fff" stroke="#e2e7ef">
+            <rect x="1" y="1" width="246" height="230" rx="14"/>
+            <rect x="267" y="1" width="246" height="230" rx="14"/>
+            <rect x="533" y="1" width="246" height="230" rx="14"/>
+          </g>
+          <g font-size="14.5" font-weight="660" fill="#14171d">
+            <text x="20" y="30">Constant, forever</text>
+            <text x="286" y="30">Cosine to zero</text>
+            <text x="552" y="30">Constant + short anneal</text>
+          </g>
+          <g font-size="12.3" fill="#626d80">
+            <text x="20" y="48">read the tail median L∞</text>
+            <text x="286" y="48">read the final loss</text>
+            <text x="552" y="48">read after a 10% decay</text>
+          </g>
+          <!-- axes -->
+          <g stroke="#c3cbd8" stroke-width="1" fill="none">
+            <path d="M24 70V168H226"/><path d="M290 70V168H492"/><path d="M556 70V168H758"/>
+          </g>
+          <g font-size="10.5" fill="#8b95a7" font-family="JetBrains Mono, monospace">
+            <text x="24" y="64">lr</text><text x="290" y="64">lr</text><text x="556" y="64">lr</text>
+            <text x="226" y="187" text-anchor="end">step</text><text x="492" y="187" text-anchor="end">step</text><text x="758" y="187" text-anchor="end">step</text>
+          </g>
+          <!-- constant -->
+          <path d="M24 92H206" stroke="#0b9488" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+          <path d="M206 92H224" stroke="#0b9488" stroke-width="2.4" fill="none" stroke-dasharray="2 5" stroke-linecap="round" marker-end="url(#ah)"/>
+          <path d="M150 85 157 92 150 99 143 92Z M186 85 193 92 186 99 179 92Z" fill="#fff" stroke="#0b9488" stroke-width="2"/>
+          <path d="M143 104v8h50v-8" fill="none" stroke="#0b9488" stroke-width="1.2"/>
+          <text x="168" y="126" font-size="11" fill="#0a6b62" text-anchor="middle">tail</text>
+          <!-- cosine -->
+          <path d="M290 92C360 92 392 168 474 168" stroke="#dd6b10" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+          <path d="M474 161 481 168 474 175 467 168Z" fill="#fff" stroke="#dd6b10" stroke-width="2"/>
+          <path d="M474 70V160" stroke="#dd6b10" stroke-width="1" stroke-dasharray="3 4"/>
+          <text x="468" y="82" font-size="11" fill="#9a4700" text-anchor="end">T, fixed in advance</text>
+          <!-- constant + anneal branches -->
+          <path d="M556 92H738" stroke="#1d5fd6" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+          <path d="M738 92H756" stroke="#1d5fd6" stroke-width="2.4" fill="none" stroke-dasharray="2 5" stroke-linecap="round" marker-end="url(#ah)"/>
+          <g stroke="#1d5fd6" stroke-width="2" fill="none" stroke-linecap="round">
+            <path d="M628 92 640 168"/><path d="M676 92 691 168"/><path d="M722 92 740 168"/>
+          </g>
+          <g fill="#fff" stroke="#1d5fd6" stroke-width="2">
+            <path d="M640 161 647 168 640 175 633 168Z"/><path d="M691 161 698 168 691 175 684 168Z"/><path d="M740 161 747 168 740 175 733 168Z"/>
+          </g>
+          <!-- footers -->
+          <g font-size="12" fill="#384050">
+            <text x="20" y="206">No stopping time. The limit is</text><text x="20" y="221">well defined and resumable.</text>
+            <text x="286" y="206">The protocol of [1]. The horizon</text><text x="286" y="221">must be declared up front.</text>
+            <text x="552" y="206">The trunk never ends. A branch</text><text x="552" y="221">can leave it at any time.</text>
+          </g>
+        </g>
+        </svg>
+        <div class="tri-parts" aria-hidden="true">
+          <svg viewBox="0 0 248 232"><use href="#p3-all"/></svg>
+          <svg viewBox="266 0 248 232"><use href="#p3-all"/></svg>
+          <svg viewBox="532 0 248 232"><use href="#p3-all"/></svg>
+        </div>
+      </div>
+      <figcaption><b>Figure 1.</b> The three protocols, schematically. A constant rate makes \(\lim_n L(x_n)\) well defined and every run resumable. Cosine is the protocol of <a class="cite" href="#ref-1">[1]</a>. The third takes &ldquo;no pre-declared stopping time&rdquo; from the constant rate and the benefit of annealing from cosine; its schedule has the warmup-stable-decay (WSD) shape, whose endpoint quality is known to be close to cosine&rsquo;s <a class="cite" href="#ref-2">[2]</a>.</figcaption>
+    </figure>
+
+    <div class="table-wrap">
+      <div class="table-title">Table 2. Readouts</div>
+      <div class="table-sub">None of them looks at validation loss to choose a step.</div>
+      <div class="table-scroll">
+        <table class="data roomy">
+          <thead><tr><th>Protocol</th><th>Readout</th><th>Why it is here</th></tr></thead>
+          <tbody>
+            <tr><th>Constant, forever</th><td>tail median \(L_\infty\)</td><td>\(\lim_n L(x_n)\) does not depend on a pre-declared stopping time; every run is resumable and extendable</td></tr>
+            <tr><th>Cosine &rarr; 0 over the budget</th><td>final loss</td><td>exactly the protocol of <a class="cite" href="#ref-1">[1]</a></td></tr>
+            <tr><th>Constant + a 10% decay<br>branched off the trajectory</th><td>final loss after the decay</td><td>no pre-declared stopping time, plus the benefit of annealing <a class="cite" href="#ref-2">[2]</a></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <h3 id="grid">The \(\lambda\) grid and the cost</h3>
+    <p>\(\lambda\in\{0\}\cup\{0.1\cdot2^k\}\) up to 25.6, a superset of the paper&rsquo;s range: their maximum is 6.4, and our small-\(D\) runs need the far end.</p>
+    <p>In total: <strong>166 finished runs</strong> (108 on P0, 58 on S1) and <strong>84 anneal probes</strong>, about 130 A6000-hours. A P0 run costs about 0.53 GPU-hours and an S1 run about 1.2; running several on one card changes latency and leaves throughput unchanged.</p>
+
+    <h2 id="results"><span class="no">04</span>Results</h2>
+    <p>As a sanity check, most observations of <a class="cite" href="#ref-1">[1]</a> reproduce in our setup: textbook overfitting at \(\lambda=0\) as epochs accumulate; an optimal \(\lambda\) that falls with data; under cosine, high-\(\lambda\) runs that are slower early and overtake late; and an optimal training length that grows with data. The four experiments below build on that base.</p>
+
+    <h3 id="constant"><span class="kicker">4.1 &middot; Constant learning rate</span>Weight decay arrives after the oracle has already scored</h3>
+    <p>We first ran the full grid, \(D\in\{1,2,4,8,16,64\}\)M tokens against every \(\lambda\), at a constant learning rate, and read each run at its plateau.</p>
+
+    <figure class="fig-block wide" id="fig-2">
+      <button class="frame" data-full="fig/fig1_curves.png" data-cap="Figure 2. Constant learning rate, P0: validation loss against gradient step for every weight decay, six data budgets from 1M to 64M tokens." aria-label="Enlarge figure 2">
+        <img src="fig/fig1_curves.png" width="1798" height="1099" loading="lazy" alt="Constant learning rate: validation loss against gradient step for every weight decay, six data budgets from 1M to 64M tokens. The unregularized curve overfits sharply for budgets up to 16M; regularized curves settle into plateaus from 4M on.">
+      </button>
+      <figcaption><b>Figure 2.</b> Constant learning rate, P0: the whole trajectory for every \(\lambda\), per data budget. Black: \(\lambda=0\); dashed: the oracle early-stopping baseline. All \(\lambda\) coincide for the first few hundred steps; \(\lambda=0\) overfits at every \(D\le16\)M, while \(\lambda>0\) runs settle into plateaus from \(D=4\)M on. Each panel shows the longest run available for that \(D\) (1M and 64M at 3&times; the budget, 4M at 2&times;). Select the figure to enlarge it.</figcaption>
+    </figure>
+
+    <h4>The \(\lambda=0\) baseline</h4>
+    <ul>
+      <li>It overfits at every \(D\le16\)M, with the textbook shape. Its oracle minimum lands in the first ~3k steps, and the minimum value is schedule-independent: constant and cosine minima agree to within 0.009.</li>
+      <li>The oracle stop sits at <strong>&asymp; 5 &plusmn; 1 epochs for every \(D\le16\)M</strong>, a 16&times; range, so the optimal stopping step grows in proportion to \(D\). This matches data-constrained scaling <a class="cite" href="#ref-3">[3]</a>: the first ~4 epochs of repetition are nearly free, and then their value decays fast.</li>
+      <li>At \(D=64\)M the minimum is at the end of the budget (15 epochs, with no overfitting yet), mainly a step limit at this scale. S1, 2.2&times; larger, also does not overfit 64M within the same budget.</li>
+    </ul>
+
+    <h4>The \(\lambda>0\) trajectories</h4>
+    <ul>
+      <li>All \(\lambda\) curves coincide for the first few hundred steps. The accumulated decay is \((1-\eta\lambda)^t\approx e^{-\eta\lambda t}\), so weight decay needs at least \(\tau=1/(\eta\lambda)\) steps to act. At small \(D\) the oracle minimum falls inside this <span class="nw">\(\lambda\)-independent</span> stretch: the baseline collects its score before regularization exists.</li>
+      <li>At \(D\ge4\)M, every \(\lambda>0\) trajectory <strong>stabilizes into a flat plateau</strong> (tail slopes \(|s|\le0.04\) per decade) where \(\lambda=0\) runs away. At 1M and 2M, the extreme of over-parameterization, even a constant rate with weight decay does not stabilize: it is still drifting upward at 3&times; the budget (88k steps), with \(\lambda\) up to 25.6.</li>
+    </ul>
+
+    <figure class="fig-block" id="fig-3">
+      <div id="c-constant"></div>
+      <figcaption><b>Figure 3.</b> The constant-rate verdict in one view: oracle loss minus the plateau \(L_\infty(\lambda^*)\) at each data budget, at the shared 29,280-step budget (from <a class="tl" href="#tab-abs">Table 3</a>). The plateau wins at 4M only, and both of its 2&times; neighbors lose: a narrow inverted U in \(D/N\).</figcaption>
+    </figure>
+
+    <details class="fold">
+      <summary><span class="t">All six panels: validation loss against \(\lambda\) at each data budget</span> <span class="hint">original figure</span></summary>
+      <div class="inner">
+        <figure class="fig-block">
+          <button class="frame" data-full="fig/fig2_lambda.png" data-cap="Constant learning rate: does any weight decay beat oracle early stopping? Six data budgets." aria-label="Enlarge the six-panel figure">
+            <img src="fig/fig2_lambda.png" width="1744" height="1152" loading="lazy" alt="Constant learning rate: validation loss against weight decay for six data budgets; the plateau beats the oracle only at 4M tokens.">
+          </button>
+          <figcaption>Blue: the plateau \(L_\infty(\lambda)\), read without looking at validation loss; green: \(\lambda>0\) with its own best checkpoint; dashed: the \(\lambda=0\) oracle. &#9733; marks \(\lambda^*\); + means pinned to the edge of the grid. Each panel uses the longest run available, so the 4M panel reads +0.040 (2&times; the budget) where Figure 3 reads +0.035.</figcaption>
+        </figure>
+      </div>
+    </details>
+
+    <p><strong>Verdict.</strong> The plateau undercuts the oracle minimum only at \(D=4\)M (+0.035 at the 29k-step budget, 2&sigma; = 0.013). Doubling the entire 4M grid to 58k steps leaves the verdict intact (+0.035 &rarr; +0.040, with \(\lambda^*\) still 3.2; \(\lambda=1.6\) does not overtake, so \(\lambda^*\) does not simply track the horizon). The 64M baseline still shows no overfitting at 45 epochs, 3&times; the budget.</p>
+
+    <div class="callout">
+      <span class="label">Why the oracle is so hard to beat at a constant rate</span>
+      <p>Early stopping is itself a regularizer, and at a constant rate it collects its score during the early, <span class="nw">\(\lambda\)-independent</span> transient, for free. Weight decay can only win where the baseline&rsquo;s minimum comes late enough for decay to matter, yet early enough that the baseline is still overfitting. That window is narrow.</p>
+    </div>
+
+    <p><strong>A by-product: a law for \(\lambda^*\).</strong> The optimal weight decay falls with data (\(\lambda^*\) = 12.8 at 1M, 3.2 at 4M, 0.4 at 16M, 0.2 at 64M), and follows</p>
+    <div class="eq">$$\lambda^*\cdot\frac{D}{N}\;\approx\;0.93$$</div>
+    <p>at 5 of the 6 data budgets, across 64&times; in \(D\) on a power-of-two grid (the exception is 16M). The paper additionally reports \(\lambda^*\) rising with \(N\). Its intuition: weight decay is an \(L_2\) cap on effective model complexity. It limits how much the weights can memorize and forces the expressive budget onto generalizable patterns. More parameters mean more freedom to memorize and call for a stronger cap; more data means more genuine signal, and less capping is affordable.</p>
+
+    <figure class="fig-block" id="fig-4">
+      <div id="c-lambda"></div>
+      <figcaption><b>Figure 4.</b> The best weight decay for each protocol against tokens per parameter (P0, log&ndash;log). At a constant rate \(\lambda^*\) follows \(0.93/(D/N)\). Once an anneal is part of the readout, the best \(\lambda\) is several times larger: annealing waives the penalty that a large \(\lambda\) pays at a constant rate (&sect;4.3). Hollow markers are pinned at the top of the grid.</figcaption>
+    </figure>
+
+    <details class="fold">
+      <summary><span class="t">Weight-decay dynamics at a constant rate</span> <span class="hint">four formulas used throughout</span></summary>
+      <div class="inner">
+        <div class="table-wrap">
+          <div class="table-scroll">
+            <table class="data roomy">
+              <thead><tr><th></th><th>Formula</th><th>Derivation</th><th>Meaning</th></tr></thead>
+              <tbody>
+                <tr><th>Decay</th><td>\(\theta_t=(1-\eta\lambda)^t\theta_0\approx e^{-\eta\lambda t}\theta_0\)</td><td>\((1-x)^t\approx e^{-xt}\)</td><td>shrinkage is a uniform exponential decay</td></tr>
+                <tr><th>Time constant</th><td>\(\tau=1/(\eta\lambda)\) steps</td><td>decay to \(1/e\)</td><td>how long before \(\lambda\) acts; need \(T\gg\tau\)</td></tr>
+                <tr><th>Norm equilibrium</th><td>\(\lVert\theta\rVert_{\mathrm{eq}}=\sqrt{\eta d/(2\lambda)}\)</td><td>shrinkage = noise inflation: \(2\eta\lambda\lVert\theta\rVert^2=\eta^2 d\)</td><td>the final weight scale depends only on \(\eta/\lambda\)</td></tr>
+                <tr><th>Angular update</th><td>\(\Delta\phi=\lVert\Delta\theta\rVert/\lVert\theta\rVert_{\mathrm{eq}}=\sqrt{2\eta\lambda}\)</td><td>an Adam step of size \(\eta\sqrt d\) over the equilibrium norm</td><td>larger \(\lambda\) &rArr; larger effective noise and exploration</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="table-note">\(d\) is the number of parameters in the tensor; with Adam each coordinate moves by about \(\eta\) per step, so \(\lVert\Delta\theta\rVert\approx\eta\sqrt d\).</p>
+        </div>
+      </div>
+    </details>
+
+    <h3 id="cosine"><span class="kicker">4.2 &middot; Cosine</span>Weight decay finds a better basin, but only delays overfitting</h3>
+    <p>Next we repeated the grid under cosine, the protocol of <a class="cite" href="#ref-1">[1]</a>, and extended it to nine data budgets, up to the full 213.9M-token pool.</p>
+
+    <figure class="fig-block wide" id="fig-5">
+      <button class="frame" data-full="fig/fig1_curves_cosine.png" data-cap="Figure 5. Cosine learning rate, P0: validation loss against gradient step for every weight decay, nine data budgets from 1M tokens to the full 213.9M pool." aria-label="Enlarge figure 5">
+        <img src="fig/fig1_curves_cosine.png" width="1819" height="1603" loading="lazy" alt="Cosine learning rate: validation loss against gradient step for every weight decay, nine data budgets from 1M tokens to the full 213.9M pool.">
+      </button>
+      <figcaption><b>Figure 5.</b> Cosine (the protocol of <a class="cite" href="#ref-1">[1]</a>), P0, from 1M tokens to the full 213.9M-token pool. High-\(\lambda\) runs are slower early and overtake late; with enough epochs (1M&ndash;8M), every endpoint curves up again, larger \(\lambda\) later.</figcaption>
+    </figure>
+
+    <ul>
+      <li>Early dynamics and baselines are the same as at a constant rate: the oracle minimum happens while cosine still has ~97% of its learning rate.</li>
+      <li><strong>The endpoint beats the oracle at every \(D\ge16\)M</strong>, all the way to the full pool (+0.175 / +0.137 / +0.048 / +0.038 / +0.023 at 16M / 32M / 64M / 128M / 213.9M), and fails at \(D\le8\)M. The best checkpoint along the way still beats the oracle at 4M and 8M by 0.09&ndash;0.10, consistent with <a class="cite" href="#ref-1">[1]</a>: with the right epoch count, \(\lambda\) wins.</li>
+      <li><strong>The optimal training length rises with \(D\).</strong> The \(\lambda^*\) run&rsquo;s best checkpoint sits at ~82% of the budget at 4M, ~85% at 8M, ~92% at 16M, and at the final step for \(D\ge32\)M. The intuition from <a class="cite" href="#ref-1">[1]</a>: high \(\lambda\) applies a persistent shrinking force that competes with the learning signal early (slower initial descent) while pushing the trajectory toward flatter, better-generalizing basins. When the learning rate anneals, the fine steps descend into that basin, which is the late overtake in Figure 5.</li>
+    </ul>
+
+    <figure class="fig-block" id="fig-6">
+      <div id="c-cosine"></div>
+      <figcaption><b>Figure 6.</b> The cosine verdict: oracle loss minus the cosine endpoint at \(\lambda^*\), by data budget (P0). The endpoint wins from 16M tokens up and loses badly below, where the many epochs let it curve up. The arrows mark values below the axis.</figcaption>
+    </figure>
+
+    <details class="fold">
+      <summary><span class="t">All nine panels: validation loss against \(\lambda\) under cosine</span> <span class="hint">original figure</span></summary>
+      <div class="inner">
+        <figure class="fig-block">
+          <button class="frame" data-full="fig/fig2_lambda_cosine.png" data-cap="Cosine verdicts for nine data budgets: the endpoint beats the oracle from 16M tokens on." aria-label="Enlarge the nine-panel figure">
+            <img src="fig/fig2_lambda_cosine.png" width="1747" height="1657" loading="lazy" alt="Cosine verdicts for nine data budgets: the endpoint beats the oracle from 16M tokens on.">
+          </button>
+          <figcaption>The endpoint (blue) beats the oracle (dashed) at every \(D\ge16\)M and fails at \(D\le8\)M, where the best checkpoint along the way (green) still wins at 4M and 8M.</figcaption>
+        </figure>
+      </div>
+    </details>
+
+    <h4>With enough epochs, every endpoint curves up like \(\lambda=0\)</h4>
+    <ul>
+      <li><strong>Why.</strong> AdamW&rsquo;s per-step decay is \(\eta\lambda\theta\), so cosine anneals the regularizer to zero together with the gradient noise, exactly when the fine, low-rate steps that engrave the training set become possible. \(\lambda\) delays the curve-up; it cannot cancel it.</li>
+      <li><strong>The iterate is descending the whole time.</strong> Train and validation loss scissor apart at 8M with \(\lambda=0\): train 4.82 / val 5.50 at the minimum, and train 2.77 / val 9.70 at the end, with training loss improving monotonically throughout. The region with good validation loss is the flat shoulder of the training basin, where large-rate noise holds the iterate; the basin floor is a memorization solution, reachable only at a low rate.</li>
+      <li><strong>When it happens:</strong> (i) capacity \(\gtrsim\) data, so training loss still has room to fall, and (ii) enough low-rate steps. The baseline curve-up vanishes at \(D/N\approx2\) on both models (P0: 4.2 / 0.43 / 0.000 nats at 8 / 16 / 32M; S1: 10.7 / 1.79 / 0.27 / 0.000 at 8 / 16 / 32 / 64M), and the bigger model memorizes harder at the same \(D\). Scaling \(N\) at fixed \(D\) therefore brings the curve-up back.</li>
+    </ul>
+
+    <div class="callout warm">
+      <span class="label">Constant versus cosine</span>
+      <p>Under cosine, the epoch count is a hyperparameter that must be chosen: the objective alone does not protect the endpoint. At a constant rate the endpoint is protected, but its running loss understates what the weights know. The next experiment resolves the tension.</p>
+    </div>
+
+    <h3 id="decode"><span class="kicker">4.3 &middot; Short anneals</span>Stationary decoding: anneal at any time</h3>
+    <p>To relate the two protocols, we branched a short anneal off the constant-rate runs: a linear decay over 10% of the branch step. Both arms get the same treatment. The \(\lambda>0\) run is annealed from its final step, with no look at validation loss. The \(\lambda=0\) baseline is annealed from its oracle-chosen best checkpoint, which makes it stronger than before.</p>
+
+    <figure class="fig-block wide" id="fig-7">
+      <button class="frame" data-full="fig/fig4_cooldown.png" data-cap="Figure 7. Does a short anneal change the verdict? Validation loss against weight decay before and after the anneal, for six data budgets." aria-label="Enlarge figure 7">
+        <img src="fig/fig4_cooldown.png" width="1789" height="1084" loading="lazy" alt="Validation loss against weight decay before and after a short anneal, for six data budgets; annealed regularized runs fall below the annealed oracle from 4M tokens on.">
+      </button>
+      <figcaption><b>Figure 7.</b> Does a short anneal change the verdict? Filled: the final checkpoint; hollow and dash-dot: after an anneal over 10% of the branch step. Dashed and dotted: the \(\lambda=0\) oracle before and after its own anneal. Each panel shows the longest run available for that \(D\). At 8M and 16M, three and four adjacent values of \(\lambda\) (a 4&times; and an 8&times; range) all finish below the dotted line.</figcaption>
+    </figure>
+
+    <div class="table-wrap wide" id="tab-abs">
+      <div class="table-title">Table 3. Validation loss at each protocol&rsquo;s best \(\lambda\)</div>
+      <div class="table-sub">\(\lambda^*\) in parentheses; lower is better; bold marks the best entry in each row. All columns use the shared 29,280-step budget.</div>
+      <div class="table-scroll">
+        <table class="data">
+          <thead><tr><th>\(D\) (epochs)</th><th class="num">Oracle stop,<small>\(\lambda=0\)</small></th><th class="num">&hellip; + anneal</th><th class="num">Constant<small>\(L_\infty(\lambda^*)\)</small></th><th class="num">Cosine<small>final (\(\lambda^*\))</small></th><th class="num">Stationary decoding<small>final (\(\lambda^*\))</small></th></tr></thead>
+          <tbody>
+            <tr><th>1M (976)</th><td class="num">6.514</td><td class="num best">6.496</td><td class="num">6.868 (12.8)</td><td class="num">10.477 (25.6<sup>+</sup>)</td><td class="num">7.655 (12.8)</td></tr>
+            <tr><th>2M (480)</th><td class="num">6.234</td><td class="num best">6.193</td><td class="num">6.307 (6.4)</td><td class="num">7.799 (25.6<sup>+</sup>)</td><td class="num">6.297 (25.6)</td></tr>
+            <tr class="hl-blue"><th>4M (240)</th><td class="num">5.907</td><td class="num">5.790</td><td class="num">5.872 (3.2)</td><td class="num">6.482 (25.6<sup>+</sup>)</td><td class="num best">5.759 (12.8)</td></tr>
+            <tr class="hl-blue"><th>8M (120)</th><td class="num">5.500</td><td class="num">5.375</td><td class="num">5.534 (1.6)</td><td class="num">5.636 (12.8)</td><td class="num best">5.264 (3.2)</td></tr>
+            <tr class="hl-blue"><th>16M (60)</th><td class="num">5.229</td><td class="num">5.110</td><td class="num">5.267 (0.4)</td><td class="num">5.055 (3.2)</td><td class="num best">4.980 (1.6)</td></tr>
+            <tr class="hl-blue"><th>64M (15)</th><td class="num">4.852</td><td class="num">4.768</td><td class="num">5.005 (0.2)</td><td class="num">4.741 (0.8)</td><td class="num best">4.730 (0.2)</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="table-note">The baseline gets its strongest form: an oracle-chosen branch point plus an anneal. The stationary-decoding arm anneals from its final step. <sup>+</sup> pinned to the edge of the \(\lambda\) grid.</p>
+    </div>
+
+    <ul>
+      <li><strong>From 4M to 64M, the decoded run is the lowest entry in every row</strong>, including against the annealed baseline. At 1M and 2M the annealed baseline is best, and annealing a \(\lambda>0\) run from its already-overfit final state makes it worse (at 1M: 7.655 annealed against 6.868 before). The anneal descends into whatever basin the iterate currently occupies; from an overfit state, that is the memorization solution.</li>
+      <li><strong>For \(\lambda>0\), the anneal gain grows monotonically with \(\lambda\)</strong> (same weights, before &rarr; after a 10% decay):</li>
+    </ul>
+
+    <figure class="fig-block" id="fig-8">
+      <div id="c-anneal"></div>
+      <figcaption><b>Figure 8.</b> Change in validation loss from a 10% anneal of the same weights. The hollow point on the left is the unregularized baseline. Beyond it, the more weight decay a run carried, the more the anneal releases.</figcaption>
+    </figure>
+
+    <div class="table-wrap">
+      <div class="table-title">Table 4. Anneal gain by weight decay</div>
+      <div class="table-sub">Change in validation loss from a 10% anneal of the same weights.</div>
+      <div class="table-scroll">
+        <table class="data compact">
+          <thead><tr><th>\(\lambda\)</th><th class="num">0</th><th class="num">0.2</th><th class="num">0.4</th><th class="num">0.8</th><th class="num">1.6</th><th class="num">3.2</th><th class="num">6.4</th><th class="num">12.8</th></tr></thead>
+          <tbody>
+            <tr><th>\(D\) = 16M</th><td class="num">&minus;0.12</td><td class="num">&minus;0.09</td><td class="num">&minus;0.21</td><td class="num">&minus;0.33</td><td class="num">&minus;0.47</td><td class="num">&minus;0.63</td><td class="num">&minus;0.75</td><td class="num mut">&mdash;</td></tr>
+            <tr><th>\(D\) = 8M</th><td class="num">&minus;0.12</td><td class="num mut">&mdash;</td><td class="num mut">&mdash;</td><td class="num">&minus;0.03</td><td class="num">&minus;0.20</td><td class="num">&minus;0.42</td><td class="num">&minus;0.64</td><td class="num">&minus;0.74</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <p>This explains two things. Constant-rate readouts understate \(\lambda>0\) because the value is stored in the weights while the running loss hides it. And cosine&rsquo;s \(\lambda^*\) is ~8&times; the constant rate&rsquo;s, since annealing waives the penalty that a large \(\lambda\) pays at a constant rate. Both are consistent with the modern view of weight decay <a class="cite" href="#ref-4">[4</a>, <a class="cite" href="#ref-5">5]</a>: \(\lambda\) shrinks \(\lVert\theta\rVert\) while Adam&rsquo;s absolute step size stays fixed, so the relative update, a per-step rotation \(\propto\sqrt{\eta\lambda}\), grows. During training, \(\lambda\) acts as a higher effective learning rate, a higher noise temperature; the benefit is realized when the temperature drops.</p>
+
+    <p><strong>The outcome is insensitive to the branch point once the plateau is reached.</strong> At 16M with \(\lambda=1.6\), decaying from step 18k gives 4.985, and from step 29k gives 4.980. Reading the result at &ldquo;\(\lambda\)&rsquo;s stationary distribution plus one deterministic decode&rdquo; is therefore well defined, and no stopping rule enters anywhere.</p>
+
+    <figure class="fig-block" id="fig-9">
+      <div class="fig-title">Decode at any time</div>
+      <div class="fig-sub">16M tokens, \(\lambda=1.6\). Choose where the anneal leaves the trunk.</div>
+      <div class="schema" id="s-branch">
+        <div class="schema-x">
+        <svg viewBox="0 0 780 330" role="img" aria-label="Schematic: a constant-rate trunk with an anneal branch taken at step 18k or at step 29k; the decoded validation loss is 4.985 and 4.980 respectively, below both the oracle and the annealed oracle.">
+          <g font-family="JetBrains Mono, monospace" font-size="10.5" fill="#8b95a7">
+            <text x="60" y="22">learning rate</text>
+            <text x="60" y="142">validation loss</text>
+            <text x="716" y="322" text-anchor="end">gradient step</text>
+          </g>
+          <!-- lr panel -->
+          <path d="M60 30V104H716" fill="none" stroke="#c3cbd8"/>
+          <path d="M60 52H690" stroke="#1d5fd6" stroke-width="2.4" stroke-linecap="round"/>
+          <path d="M690 52H712" stroke="#1d5fd6" stroke-width="2.4" stroke-dasharray="2 5" stroke-linecap="round"/>
+          <path id="s-lr" d="M399 52 433 104" stroke="#1d5fd6" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+          <!-- loss panel -->
+          <path d="M60 150V300H716" fill="none" stroke="#c3cbd8"/>
+          <path d="M60 232H716" stroke="#14171d" stroke-width="1.3" stroke-dasharray="6 5"/>
+          <path d="M60 246H716" stroke="#14171d" stroke-width="1.3" stroke-dasharray="1.5 4" stroke-linecap="round"/>
+          <path d="M66 158C74 190 86 203 124 205H690" fill="none" stroke="#8b95a7" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M690 205H712" stroke="#8b95a7" stroke-width="2.2" stroke-dasharray="2 5" stroke-linecap="round"/>
+          <path id="s-loss" d="M399 205C410 206 418 262 433 262" fill="none" stroke="#1d5fd6" stroke-width="2.4" stroke-linecap="round"/>
+          <path id="s-mark" d="M433 254 441 262 433 270 425 262Z" fill="#fff" stroke="#1d5fd6" stroke-width="2.2"/>
+          <path id="s-drop" d="M399 52V205" stroke="#1d5fd6" stroke-width="1" stroke-dasharray="3 4" opacity=".55"/>
+          <g font-size="12.3" fill="#384050">
+            <text x="150" y="226">early-stopping oracle 5.229</text>
+            <text x="150" y="261">oracle after its own anneal 5.110</text>
+            <text x="150" y="197" fill="#626d80">running loss of the trunk ≈ 5.45</text>
+          </g>
+          <text id="s-val" x="446" y="284" font-size="14.5" font-weight="680" fill="#0f3f9c">4.985</text>
+          <text id="s-step" x="399" y="120" font-size="12" fill="#0f3f9c" text-anchor="middle">branch at step 18k</text>
+          <g font-family="JetBrains Mono, monospace" font-size="10.5" fill="#8b95a7" text-anchor="middle">
+            <text x="60" y="315">0</text><text x="248" y="315">10k</text><text x="437" y="315">20k</text><text x="625" y="315">30k</text>
+          </g>
+        </svg>
+        </div>
+        <div class="schema-ctl">
+          <span>Branch point</span>
+          <div class="seg" id="seg-branch" role="group" aria-label="Branch point">
+            <button type="button" data-v="18" aria-pressed="true">step 18k</button>
+            <button type="button" data-v="29" aria-pressed="false">step 29k</button>
+          </div>
+        </div>
+      </div>
+      <figcaption><b>Figure 9.</b> A schematic of the readout with the measured numbers. The curve shapes are drawn for illustration; the four loss values and the two branch points are measured. The trunk&rsquo;s running loss sits above the oracle, yet either branch lands below the oracle even after the oracle is annealed.</figcaption>
+    </figure>
+
+    <h4 id="wsd">Is this just WSD?</h4>
+    <p>The schedule has the same shape as warmup-stable-decay <a class="cite" href="#ref-2">[2]</a>: a constant phase followed by a short decay. What it asks of the run is different. WSD is usually specified by how long the constant phase lasts, so the moment of decay is one more quantity to fix in advance. Stationary decoding asks only that the run has reached its stationary phase <em>on this dataset</em>, the plateau set by \(\eta\) and \(\lambda\). After that the decay can leave from any step with nearly the same result, so the length of the constant phase drops out of the recipe. The claim being tested is this indifference to the branch point, which is what a run with no last step needs.</p>
+
+    <div class="callout">
+      <span class="label">Stationary decoding</span>
+      <p>Train at a constant learning rate with \(\lambda>0\) until the trajectory is stationary; decode any checkpoint with a short deterministic anneal. From 4M to 64M tokens this beats the annealed early-stopping oracle and matches or beats cosine, without a stopping rule or a pre-declared horizon. It fails only where the run never becomes stationary: at 1M and 2M tokens, with roughly seven or more parameters per training token.</p>
+    </div>
+
+    <h3 id="scale"><span class="kicker">4.4 &middot; A larger model</span>2.2&times; the parameters: same shapes, larger gaps</h3>
+    <p>Finally we scaled up to S1 (6 &times; 384, 30.1M parameters) with the same protocol, out to the entire 213.9M-token pool.</p>
+
+    <figure class="fig-block" id="fig-10">
+      <div id="c-scale"></div>
+      <figcaption><b>Figure 10.</b> Oracle loss minus the cosine endpoint at \(\lambda^*\), against tokens per parameter, for both models (<a class="tl" href="#tab-scale">Table 5</a>). On S1 the verdict holds from \(D/N=0.27\) up to 4.25, with gaps 1.4&ndash;1.7&times; larger than P0&rsquo;s at matched \(D/N\), and turns slightly negative at the full pool (4.5 epochs).</figcaption>
+    </figure>
+
+    <div class="table-wrap wide" id="tab-scale">
+      <div class="table-title">Table 5. The cosine gap for both models</div>
+      <div class="table-sub">Oracle minus the cosine endpoint at \(\lambda^*\); positive means regularization-to-convergence wins.</div>
+      <div class="table-scroll">
+        <table class="data compact">
+          <thead><tr><th></th><th class="num">4M</th><th class="num">8M</th><th class="num">16M</th><th class="num">32M</th><th class="num">64M</th><th class="num">128M</th><th class="num">213.9M<small>full pool</small></th></tr></thead>
+          <tbody>
+            <tr><th>S1: \(D/N\) (epochs)</th><td class="num">0.13 (240)</td><td class="num">0.27 (120)</td><td class="num">0.53 (60)</td><td class="num">1.06 (30)</td><td class="num">2.12 (15)</td><td class="num">4.25 (7.5)</td><td class="num">7.10 (4.5)</td></tr>
+            <tr><th>S1: gap</th><td class="num neg">&minus;0.632</td><td class="num pos">+0.092</td><td class="num pos">+0.249</td><td class="num pos">+0.238</td><td class="num pos">+0.148</td><td class="num pos">+0.040</td><td class="num neg">&minus;0.029</td></tr>
+            <tr><th>P0: \(D/N\) (epochs)</th><td class="num">0.29 (240)</td><td class="num">0.58 (120)</td><td class="num">1.16 (60)</td><td class="num">2.32 (30)</td><td class="num">4.64 (15)</td><td class="num">9.28 (7.5)</td><td class="num">15.5 (4.5)</td></tr>
+            <tr><th>P0: gap</th><td class="num neg">&minus;0.578</td><td class="num neg">&minus;0.137</td><td class="num pos">+0.175</td><td class="num pos">+0.137</td><td class="num pos">+0.048</td><td class="num pos">+0.038</td><td class="num pos">+0.023</td></tr>
+            <tr><th>P0: \(\lambda^*\)</th><td class="num">25.6<sup>+</sup></td><td class="num">12.8</td><td class="num">3.2</td><td class="num">0.8</td><td class="num">0.8</td><td class="num">0.4</td><td class="num">0.4</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <ul>
+      <li><strong>The verdict already holds at \(D/N=0.27\) on S1</strong>, where P0 needs 1.16. Memorization pressure at a given \(D/N\) is similar across the two models, but the larger model&rsquo;s feature-learning gain is larger and outweighs the same memorization cost.</li>
+      <li><strong>Toward large \(D\), the gap shrinks monotonically with the epoch budget</strong> (S1: +0.249 &rarr; &minus;0.029 from 60 to 4.5 epochs), because the baseline stops overfitting (at 128M and above its minimum is at the last step) and early stopping has less and less to offer. With few epochs, \(\lambda\) also has less time to find its basin.</li>
+      <li>The full pool is 15.5 tokens per P0 parameter, the closest point to Chinchilla&rsquo;s 20 on this dataset. The verdict still holds there, with a small margin.</li>
+    </ul>
+
+    <details class="fold">
+      <summary><span class="t">S1 under cosine: verdict panels and trajectories</span> <span class="hint">two original figures</span></summary>
+      <div class="inner">
+        <figure class="fig-block">
+          <button class="frame" data-full="fig/fig2_lambda_cosine_L6.png" data-cap="S1 (6 × 384, 30.1M parameters) under cosine: validation loss against weight decay for seven data budgets from 4M tokens to the full pool." aria-label="Enlarge the S1 verdict panels">
+            <img src="fig/fig2_lambda_cosine_L6.png" width="1723" height="1657" loading="lazy" alt="S1 cosine verdicts for seven data budgets from 4M tokens to the full pool.">
+          </button>
+          <figcaption>S1 under cosine: validation loss against \(\lambda\) at each data budget, with the oracle dashed.</figcaption>
+        </figure>
+        <figure class="fig-block">
+          <button class="frame" data-full="fig/fig1_curves_cosine_L6.png" data-cap="S1 under cosine: validation loss against gradient step for every weight decay, seven data budgets." aria-label="Enlarge the S1 trajectories">
+            <img src="fig/fig1_curves_cosine_L6.png" width="1813" height="1603" loading="lazy" alt="S1, cosine learning rate: validation loss against gradient step for every weight decay, seven data budgets.">
+          </button>
+          <figcaption>S1 under cosine: the whole trajectory for every \(\lambda\). Same shapes as P0 (Figure 5).</figcaption>
+        </figure>
+      </div>
+    </details>
+
+    <h4>Regularities in \(\lambda^*\) across both models (not reported in <a class="cite" href="#ref-1">[1]</a>)</h4>
+    <ul>
+      <li>Constant rate: the law \(\lambda^*\cdot(D/N)\approx0.93\) from &sect;4.1.</li>
+      <li>Cosine: within grid resolution, \(\lambda^*\) is a function of \(D/N\) alone, shared by both models: &asymp; 6.4 at \(D/N\approx0.27\); 3.2 at &asymp; 0.5&ndash;1.2; 0.8 at &asymp; 2&ndash;5; 0.4 at &ge; 9.</li>
+      <li>At the paper&rsquo;s ratio (\(D/N\approx1.2\)) we find \(\lambda^*\approx3.2\), against their 0.8. This is consistent if \(\lambda^*\) tracks the repetition count: we run 60 epochs there, while they tune to 16, and under a fixed budget \(D\) and epochs cannot be separated.</li>
+      <li>Also new relative to <a class="cite" href="#ref-1">[1]</a>: the three-protocol comparison itself, the anneal gain growing with \(\lambda\), and the &asymp; 5-epoch oracle stop.</li>
+    </ul>
+
+    <h2 id="takeaways"><span class="no">05</span>Takeaways</h2>
+    <p><strong>Both the learning-rate schedule and the epoch count matter:</strong> the same runs flip the verdict between constant and cosine. As <a class="cite" href="#ref-1">[1]</a> notes (App. B.2), \(\lambda\), epochs, and learning rate must be tuned jointly. Transferring the \(\lambda\) tuned at one scale makes the scaling curve non-monotone, and transferring the epoch count makes it plateau early, so optimal hyperparameters drift with scale.</p>
+    <p><strong>A better statement of the hypothesis.</strong> The data suggest two refinements. First, in the extremely over-parameterized regime (\(D/N\lesssim0.15\)), a constant-rate trajectory may not even stabilize within our budget; it may need a much larger \(\lambda\). Second, the comparison should be made at \(\lambda\)&rsquo;s stationary distribution plus a deterministic decode, in place of the raw \(n\to\infty\) readout:</p>
+    <div class="eq boxed">$$\exists\,\lambda>0:\qquad L_{\mathrm{val}}\big(\mathrm{decode}(x)\big),\;\; x\sim\pi_\lambda\;\;&lt;\;\;\min_n\,L_{\mathrm{val}}\big(\mathrm{anneal}(x_n(0))\big),$$</div>
+    <p>where \(\pi_\lambda\) is the stationary distribution of constant-rate AdamW at weight decay \(\lambda\), and decode is a short anneal. The anneal experiments support this form on both models.</p>
+    <div class="callout plain">
+      <span class="label">Why we care</span>
+      <p>If any point of a stationary run can be decoded into a model that beats the best early-stopped one, then a training run never has to end. It can keep training at a stable rate, and a decoded branch can be released whenever one is needed. On a fixed dataset this already removes the stopping rule. Whether the same run can go on absorbing new data is the subject of the <a class="tl" href="../continual-stream/">companion post</a>, which follows a stream of pretraining and post-training data.</p>
+    </div>
+
+    <h2 id="next"><span class="no">06</span>What comes next</h2>
+    <p>Two questions follow directly from the limits of this study.</p>
+    <p><strong>From a fixed dataset to a changing one.</strong> Everything above was measured on a single distribution, repeated for many epochs, and &ldquo;stationary&rdquo; is defined relative to that distribution. A model that keeps learning sees its data change: new crawls arrive, domains shift, post-training data are mixed in. Does the run settle again after each change, and how long does that take? Is a decode taken during the transient still safe, or does &ldquo;any time&rdquo; have to wait for the new plateau? Answering this would join the two halves that this post and its companion study separately.</p>
+    <p><strong>Weight decay when new data arrive.</strong> At a constant rate the best weight decay followed \(\lambda^*\cdot D/N\approx0.93\): the more data per parameter, the less regularization. In a stream, \(D\) grows while \(N\) stays fixed, so a single \(\lambda\) tuned at the start is too strong later, and one tuned for the end is too weak at the start. Should \(\lambda\) follow the amount of data seen? And since the anneal gain grows with \(\lambda\), how much of the trunk&rsquo;s regularization should be chosen for the trunk&rsquo;s own stability, and how much for the quality of what can be decoded from it?</p>
+
+    <div class="endmatter">
+      <h2 id="ack">Acknowledgments</h2>
+      <p>This is joint work with <a class="tl" href="https://azanette.com/" target="_blank" rel="noopener">Prof. Andrea Zanette</a> at Carnegie Mellon University, who posed the question and advised the project throughout.</p>
+
+      <h2 id="cite">Citation</h2>
+      <p>If you find this useful, please cite it as:</p>
+      <div class="bibbox"><button class="copy">Copy</button><pre>@misc{liang2026regularization,
+  title        = {Does Regularization-to-Convergence Beat Oracle Early Stopping?},
+  author       = {Liang, Zhiqi and Zanette, Andrea},
+  year         = {2026},
+  howpublished = {Research blog},
+  url          = {https://zkadelzq.github.io/blog/2026/stationary-decoding/}
+}</pre></div>
+
+      <h2 id="refs">References</h2>
+      <ol class="refs">
+        <li id="ref-1">Konwoo Kim, Suhas Kotha, Percy Liang, and Tatsunori Hashimoto. Pre-training under Infinite Compute. <a href="https://arxiv.org/abs/2509.14786" target="_blank" rel="noopener">arXiv:2509.14786</a>, 2025.</li>
+        <li id="ref-2">Alexander H&auml;gele et al. Scaling Laws and Compute-Optimal Training Beyond Fixed Training Durations. <a href="https://arxiv.org/abs/2405.18392" target="_blank" rel="noopener">arXiv:2405.18392</a>, 2024.</li>
+        <li id="ref-3">Niklas Muennighoff et al. Scaling Data-Constrained Language Models. <a href="https://arxiv.org/abs/2305.16264" target="_blank" rel="noopener">arXiv:2305.16264</a>, 2023.</li>
+        <li id="ref-4">Francesco D&rsquo;Angelo et al. Why Do We Need Weight Decay in Modern Deep Learning? <a href="https://arxiv.org/abs/2310.04415" target="_blank" rel="noopener">arXiv:2310.04415</a>, 2023.</li>
+        <li id="ref-5">Atli Kosson et al. Rotational Equilibrium: How Weight Decay Balances Learning Across Neural Networks. <a href="https://arxiv.org/abs/2305.17212" target="_blank" rel="noopener">arXiv:2305.17212</a>, 2023.</li>
+        <li id="ref-6">Jeffrey Li et al. DataComp-LM: In Search of the Next Generation of Training Sets for Language Models. <a href="https://arxiv.org/abs/2406.11794" target="_blank" rel="noopener">arXiv:2406.11794</a>, 2024.</li>
+        <li id="ref-7">Andrej Karpathy. nanoGPT. <a href="https://github.com/karpathy/nanoGPT" target="_blank" rel="noopener">github.com/karpathy/nanoGPT</a>.</li>
+      </ol>
+
+      <div class="post-nav">
+        <a class="prev" href="../../../#work"><span class="dir">&larr; Back</span><span class="ttl">Selected papers</span></a>
+        <a class="next" href="../continual-stream/"><span class="dir">Next &rarr;</span><span class="ttl">Can One Model Keep Learning from a Stream of Pretraining and Post-Training Data?</span></a>
+      </div>
+    </div>
+  </article>
+</div>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>&copy; 2026 Zhiqi Liang &middot; San Diego, California</span>
+    <span><a href="../../../">Home</a> &middot; <a href="../../../#work">Research</a> &middot; <a href="#main">Back to top &uarr;</a></span>
+  </div>
+</footer>
+
+<div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Figure" hidden>
+  <button class="lb-close" id="lbClose" aria-label="Close">&times;</button>
+  <figure><img id="lbImg" alt=""><figcaption id="lbCap"></figcaption></figure>
+</div>
+
+<script src="../../../assets/vendor/katex/katex.min.js" defer></script>
+<script src="../../../assets/vendor/katex/auto-render.min.js" defer></script>
+<script src="../../../assets/js/site.js" defer></script>
+<script src="../../../assets/js/charts.js" defer></script>
+<script src="../../../assets/js/article.js" defer></script>
+<script src="page.js" defer></script>
+</body>
+</html>
