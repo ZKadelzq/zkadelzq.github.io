@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   var C = window.Charts ? Charts.palette : {}, K = window.Charts ? Charts.inks : {};
-  var BLUE = C.blue, ORANGE = C.orange, TEAL = C.teal, MUTE = '#8b95a7';
+  var BLUE = C.blue, ORANGE = C.orange, TEAL = C.teal, MUTE = '#a3a1ad';
   var still = (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) || /[?&]static\b/.test(location.search);
 
   /* ---- Figure 2: scores by benchmark and method ---- */
@@ -26,7 +26,7 @@
         tip: function (v) { return { tb: 'TBLite (30K budget, 40 tasks)', lb: 'LongBench v2 (32K, 100 questions)', eb: 'EdgeBench (64K, 12 h, mean of 2 runs)', bc: 'BrowseComp-Plus (32K, 50 questions)', pb: 'ProgramBench pilot (64K, 4 tasks)' }[v]; } },
       y: { domain: [0, 100], ticks: [0, 25, 50, 75, 100], digits: 1, tickDigits: 0, label: 'score (0–100)', name: 'Score' },
       series: [
-        { name: 'Base', color: MUTE, ink: '#626d80', marker: 'circle', hollow: true, stems: true, line: false, r: 4.6, offset: -30, offsetNarrow: -15,
+        { name: 'Base', color: MUTE, ink: '#6b6974', marker: 'circle', hollow: true, stems: true, line: false, r: 4.6, offset: -30, offsetNarrow: -15,
           points: [
             { x: 'tb', y: 79.0, note: 'Base ran with no context budget on TBLite' },
             { x: 'lb', y: 63.0, note: 'Base: ' + wall }, { x: 'eb', y: 30.6, note: 'Base: ' + wall }, { x: 'bc', y: 12.0, note: 'Base: ' + wall }

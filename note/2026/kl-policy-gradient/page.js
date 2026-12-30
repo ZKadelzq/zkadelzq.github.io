@@ -82,8 +82,8 @@
   }
 
   var DENOMS = [5, 20, 40, 80];
-  var BLUES = ['#93b8f4', '#4f8ae8', '#1d5fd6', '#0b347f'];
-  var TEAL = '#0b9488';
+  var BLUES = ['#a9cbf8', '#6fa3f3', '#2a74ea', '#17479e'];
+  var TEAL = '#17998c';
 
   function build() {
     var chart = stallFrame();                    // axes first; the curves arrive when the runs are done
@@ -125,7 +125,7 @@
         tickFmt: function (v) { return v >= 1 ? '1' : '10^−' + Math.round(-Math.log(v) / Math.LN10); },
         fmt: sciText
       },
-      refs: [{ y: TOL, color: '#8b95a7', dash: '4 4', width: 1.1, label: 'regret 10⁻³', labelX: 'left', hideNarrow: true }],
+      refs: [{ y: TOL, color: '#a3a1ad', dash: '4 4', width: 1.1, label: 'regret 10⁻³', labelX: 'left', hideNarrow: true }],
       notes: [],
       series: []
     });
@@ -157,8 +157,8 @@
       });
     });
     chart.cfg.notes = [
-      { x: 2.3, y: 3.2e-4, text: 'natural gradient, same step size:\n' + Math.min.apply(null, npgHits) + ' to ' + Math.max.apply(null, npgHits) + ' updates', color: '#0a6b62', hideNarrow: true },
-      { x: 190, y: 0.17, text: 'plain policy gradient', color: '#0f3f9c', hideNarrow: true }
+      { x: 2.3, y: 3.2e-4, text: 'natural gradient, same step size:\n' + Math.min.apply(null, npgHits) + ' to ' + Math.max.apply(null, npgHits) + ' updates', color: '#0f766c', hideNarrow: true },
+      { x: 190, y: 0.17, text: 'plain policy gradient', color: '#1a5fd0', hideNarrow: true }
     ];
     chart.cfg.series = series;
     chart.render(!still && chart.seen === true);   // not on screen yet: the chart draws itself in when it scrolls into view

@@ -9,7 +9,7 @@
 
   var NS = 'http://www.w3.org/2000/svg';
   var reduceMotion = (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) || /[?&]static\b/.test(location.search);
-  var INK = '#14171d', INK2 = '#384050', INK3 = '#626d80', GRID = '#e9edf3', AXIS = '#c3cbd8';
+  var INK = '#26262c', INK2 = '#3b3b43', INK3 = '#6b6974', GRID = '#ebeaf0', AXIS = '#cbcad4';
 
   function svg(name, attrs, parent) {
     var n = document.createElementNS(NS, name);
@@ -321,7 +321,7 @@
     (cfg.bands || []).forEach(function (b) {
       var ya = sy(b.y0 === undefined ? y0 : b.y0), yb = sy(b.y1 === undefined ? y1 : b.y1);
       var xa = b.x0 === undefined ? m.l : sx(b.x0), xb = b.x1 === undefined ? m.l + pw : sx(b.x1);
-      svg('rect', { x: Math.min(xa, xb), y: Math.min(ya, yb), width: Math.abs(xb - xa), height: Math.abs(yb - ya), fill: b.fill || '#eef4ff', 'clip-path': 'url(#' + uid + ')' }, root);
+      svg('rect', { x: Math.min(xa, xb), y: Math.min(ya, yb), width: Math.abs(xb - xa), height: Math.abs(yb - ya), fill: b.fill || '#eaf3ff', 'clip-path': 'url(#' + uid + ')' }, root);
       if (b.label && !(narrow && b.hideNarrow)) {
         var t = svg('text', {
           x: b.labelX === 'right' ? Math.max(xa, xb) - 8 : Math.min(xa, xb) + 8,
@@ -591,7 +591,7 @@
   window.Charts = {
     xy: function (el, cfg) { if (typeof el === 'string') el = document.getElementById(el); if (!el) return null; return new XY(el, cfg); },
     fmt: fmtNum,
-    palette: { blue: '#1d5fd6', orange: '#dd6b10', teal: '#0b9488', violet: '#7446dd', rose: '#d2356f', gold: '#b7791f', ink: '#27324a', mute: '#8b95a7' },
-    inks: { blue: '#0f3f9c', orange: '#9a4700', teal: '#0a6b62', violet: '#5530b0', rose: '#a11f52', gold: '#7d5210' }
+    palette: { blue: '#2a74ea', orange: '#ee9a12', teal: '#17998c', violet: '#7a5be2', rose: '#f4573a', gold: '#d9960f', ink: '#34343c', mute: '#a3a1ad' },
+    inks: { blue: '#1a5fd0', orange: '#a86a00', teal: '#0f766c', violet: '#5c3fc4', rose: '#c43d24', gold: '#a86a00' }
   };
 })();

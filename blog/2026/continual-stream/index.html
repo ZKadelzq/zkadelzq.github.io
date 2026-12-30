@@ -11,44 +11,47 @@
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://zkadelzq.github.io/blog/2026/continual-stream/">
 <link rel="canonical" href="https://zkadelzq.github.io/blog/2026/continual-stream/">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231d5fd6'/%3E%3Ctext x='32' y='43' font-family='Helvetica,Arial,sans-serif' font-size='30' font-weight='700' fill='%23fff' text-anchor='middle'%3EZL%3C/text%3E%3C/svg%3E">
-<link rel="preload" href="../../../assets/fonts/HankenGrotesk-var-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="icon" href="../../../assets/img/icon.png" type="image/png" sizes="96x96">
+<link rel="icon" href="../../../assets/img/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../../assets/img/icon-touch.png">
+<link rel="preload" href="../../../assets/fonts/SourceSerif4-var-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../../assets/fonts/LibreFranklin-var-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../../../assets/vendor/katex/katex.min.css">
-<link rel="stylesheet" href="../../../assets/css/site.css">
-<link rel="stylesheet" href="../../../assets/css/article.css">
+<link rel="stylesheet" href="../../../assets/css/site.css?v=2">
+<link rel="stylesheet" href="../../../assets/css/article.css?v=2">
 <script>document.documentElement.classList.remove('no-js');</script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 
-<nav class="nav" id="nav" data-solid aria-label="Primary">
+<header class="bar">
   <div class="wrap">
-    <a class="brand" href="../../../">Zhiqi Liang</a>
-    <button class="nav-toggle" id="navToggle" aria-label="Open menu" aria-expanded="false" aria-controls="navLinks">
-      <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 6.5h16M3 11h16M3 15.5h16"/></svg>
-    </button>
-    <div class="nav-links" id="navLinks">
-      <a href="../../../#about">About</a>
-      <a href="../../../#research" class="on">Research</a>
+    <a class="brand" href="../../../" aria-label="Zhiqi Liang, home">
+      <svg class="mk" viewBox="114.9 85.0 823.4 775.0" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M369.6 289.4C368 289.6 367.9 291.9 369.4 294C375.8 303.3 407 315.7 471.8 334.7C475.2 335.7 495.1 341.3 500.5 342.9C502.2 343.4 504.6 344 505.6 344.3C507.7 344.9 511.9 346.1 518.6 347.9C521 348.6 523.4 349.3 524 349.4C524.6 349.6 526.9 350.2 529.2 350.9C531.5 351.5 534 352.2 534.8 352.4C535.6 352.7 537.7 353.2 539.3 353.7C558.2 358.9 568.3 361.8 580.2 365.3C587.6 367.5 587.5 367.4 587.3 367.5C587.1 367.6 578.2 370.2 572 372C563.9 374.3 559.6 375.5 549.5 378.2C542.2 380.2 541.4 380.5 526.8 384.3C516.5 387.1 517.1 386.9 509.8 388.9C502.8 390.7 502.6 390.8 499.6 391.6C497.4 392.2 493 393.3 490.8 393.9C490.4 394 488.5 394.5 486.5 395C484.5 395.6 482.1 396.2 481.1 396.5C480 396.8 478.7 397.1 478 397.3C477.4 397.5 473.6 398.5 469.7 399.5C465.8 400.5 462.1 401.5 461.4 401.7C460.8 401.9 457.9 402.6 454.9 403.4C452 404.2 449 405 448.4 405.2C447.7 405.4 446.5 405.7 445.6 405.9C444.7 406.2 442.6 406.7 440.9 407.2C439.2 407.6 437.2 408.2 436.4 408.4C424.2 411.7 414.5 414.3 411.1 415.2C401.7 417.8 398.7 418.6 394 419.9C380 423.8 362.5 428.8 350.6 432.3C348.6 432.9 346.2 433.6 345.2 433.9C276.5 454.1 230.2 471.7 196.8 490.5C144.9 519.6 115.1 557 115 593.2C114.9 615.4 125.5 634.9 149.5 657.2C169.9 676.1 205.5 699.5 258.5 729C267.6 734 278.2 739.9 282.9 742.4C283.5 742.7 284.2 743 284.4 743.2C284.7 743.3 285.7 743.9 286.7 744.4C287.7 745 289.3 745.8 290.3 746.3C300.7 751.9 317.5 760.8 329.6 767.1C335.3 770 337.9 771.4 344.9 775C350 777.6 366.8 786.2 377.2 791.6C388.2 797.1 389.8 797.9 394.8 800.5C397.6 801.9 401.6 803.9 403.7 805C407.9 807.1 438.5 822.6 452.2 829.5C456.9 831.9 464.1 835.5 468.2 837.6C472.4 839.7 478.9 842.9 482.6 844.8C486.3 846.7 492.9 850 497.2 852.2C501.5 854.4 506.8 857 508.8 858.1L512.6 860L725.5 860L938.3 859.9L935.1 857.9C928.3 853.5 926.7 852.5 919.6 848.1C912.7 843.8 911.8 843.2 907.2 840.4C885.1 826.9 862.8 814 836.2 799.4C823 792.1 806.4 783.2 791.5 775.4C790 774.6 788.2 773.7 787.6 773.4C783.4 771.1 766.3 762.4 754.2 756.2C747 752.5 716.8 737.5 708.5 733.4C698 728.3 684.8 721.9 677.2 718.2C667.5 713.5 658.3 709.1 657.2 708.6C656.6 708.3 653.5 706.8 650.4 705.3C647.2 703.8 644.1 702.3 643.3 701.9C630.9 696 627.1 694.2 626.1 693.8C625.5 693.5 623.4 692.5 621.4 691.6C615 688.5 600.2 681.5 590.4 677C583.9 673.9 581.6 672.8 576.4 670.4C573.3 668.9 568.5 666.7 565.9 665.5C563.2 664.2 559.5 662.5 557.5 661.6C555.5 660.6 553.4 659.6 552.7 659.3C552 659 544.8 655.6 536.7 651.8C528.6 648.1 520.7 644.4 519.2 643.7C517.7 643 511.2 639.9 504.8 636.9C498.3 633.9 492.2 631.1 491.1 630.6C483.5 627 462.8 617.2 452.6 612.4C450.4 611.3 448 610.2 447.3 609.9C444.6 608.6 440.4 606.5 435.6 604.2C432.8 602.9 430 601.5 429.2 601.2C408.6 591.4 380.7 577.3 364.1 568.3C353.1 562.4 337.5 553.5 337.8 553.3C337.9 553.3 339.1 552.9 340.4 552.4C353 547.9 369 542.4 385.4 537.1C394.4 534.1 405.2 530.7 411.2 528.8C412.7 528.3 416.8 527 420.3 525.9C423.8 524.8 429.6 523 433.2 521.9C436.8 520.8 440 519.8 440.4 519.6C441.2 519.4 461 513.3 463.4 512.6C476.5 508.6 479.7 507.6 480.2 507.5C480.5 507.4 484.7 506.1 489.4 504.6C494.2 503.2 499.6 501.6 501.4 501C503.2 500.5 506.3 499.5 508.2 498.9C512.3 497.7 521.5 494.9 530.7 492.1C534.1 491.1 538.7 489.7 540.8 489C543 488.4 545.7 487.6 546.9 487.2C548.1 486.8 551.1 485.9 553.6 485.1C556.1 484.4 559.6 483.3 561.4 482.8C574.2 478.8 588.6 474.3 601.8 470.2C698.6 439.5 738.4 422 753.4 403.6C771.6 381.2 751.2 355.5 701.9 338.8C683.3 332.6 661.3 327.3 628.9 321.4C622.6 320.2 621.7 320.1 616.2 319.1C576.4 312.2 521.1 304.4 467.9 298.1C465 297.8 461.9 297.4 461 297.3C417.6 292.2 374.6 288.5 369.6 289.4Z"/><circle class="dot" cx="500" cy="163.0" r="78" fill="var(--dot,#f4573a)"/></svg>
+      <span>Zhiqi Liang</span>
+    </a>
+    <nav aria-label="Sections">
+      <a href="../../../#research">Research</a>
+      <a href="../../../#work" aria-current="true">Papers</a>
       <a href="../../../#notes">Notes</a>
       <a href="../../../#education">Education</a>
-      <a href="../../../#teaching">Teaching &amp; Service</a>
+      <a href="../../../#teaching">Teaching</a>
       <a href="../../../#honors">Honors</a>
       <a href="../../../#beyond">Beyond</a>
-    </div>
+    </nav>
   </div>
-</nav>
+</header>
 
 <main id="main">
 <header class="post-head">
   <div class="wrap">
     <div class="inner">
-      <p class="crumb"><a href="../../../">Zhiqi Liang</a><span class="sep">&rsaquo;</span><a href="../../../#work">Research</a><span class="sep">&rsaquo;</span><span class="here">Continual stream</span></p>
+      <p class="crumb"><a href="../../../">Zhiqi Liang</a><span class="sep">&rsaquo;</span><a href="../../../#work">Papers</a><span class="sep">&rsaquo;</span><span class="here">Continual stream</span></p>
       <p class="post-date"><span class="kind">Research blog</span><span class="dot">&middot;</span>September 27, 2026</p>
       <h1>Can One Model Keep Learning from a Stream of Pretraining and Post-Training Data?</h1>
       <p class="dek">A new model today usually means retraining on everything collected so far. We kept updating one small model instead, through 41 rounds of new web text and new instruction data. Retraining still wins on each loss taken alone; with weight interpolation or joint training, the continual model gives a more balanced release, at 39% of the cost once four releases are needed.</p>
       <div class="byline">
-        <img src="../../../assets/img/zhiqi-liang-small.jpg" width="38" height="38" alt="">
+        <img src="../../../assets/img/avatar.webp" width="38" height="38" alt="">
         <span>By <a href="../../../">Zhiqi Liang</a></span>
       </div>
     </div>
@@ -112,14 +115,14 @@
       <li><strong>Mainstream methods.</strong> How do today&rsquo;s continual-learning methods behave once both kinds of data are in the loop? Most were designed for one kind.</li>
       <li><strong>Compute.</strong> Should the instruction side be updated often or rarely, and which side deserves extra passes?</li>
     </ol>
-    <p>Most of the post follows a stream ordered by time. Two harsher streams, across domains and across languages, show where the conclusions stop holding (<a class="tl" href="#shifts">&sect;3.6</a>).</p>
+    <p>Most of the post follows a stream ordered by time. Two harsher streams, across domains and across languages, show where the conclusions stop holding (<a href="#shifts">&sect;3.6</a>).</p>
     <div class="callout plain">
       <span class="label">Scope</span>
-      <p>Everything here is small: a 30M-parameter model, with one check at 82M, and loss as the only metric. We read the results as a map of what deserves a test at scale. The <a class="tl" href="../stationary-decoding/">companion post</a> studies the other half of the problem, a run with no last step on a fixed dataset.</p>
+      <p>Everything here is small: a 30M-parameter model, with one check at 82M, and loss as the only metric. We read the results as a map of what deserves a test at scale. The <a href="../stationary-decoding/">companion post</a> studies the other half of the problem, a run with no last step on a fixed dataset.</p>
     </div>
 
     <h2 id="setup"><span class="no">02</span>Setup</h2>
-    <p><strong>Model and metric.</strong> The model is S1 (6 &times; 384, 30M parameters), the same GPT-2 model as in the <a class="tl" href="../stationary-decoding/">stationary-decoding study</a>. Everything is measured as negative log-likelihood (NLL, in nats; lower is better), so that web text, instruction data, and far-away targets share one unit.</p>
+    <p><strong>Model and metric.</strong> The model is S1 (6 &times; 384, 30M parameters), the same GPT-2 model as in the <a href="../stationary-decoding/">stationary-decoding study</a>. Everything is measured as negative log-likelihood (NLL, in nats; lower is better), so that web text, instruction data, and far-away targets share one unit.</p>
 
     <div class="table-wrap">
       <div class="table-title">Table 1. Three streams</div>
@@ -147,7 +150,7 @@
           <tbody>
             <tr><th>Web loss</th><td>A</td><td>mean held-out NLL over the dumps seen so far</td></tr>
             <tr><th>Instruction loss</th><td>B</td><td>NLL of the responses on a fixed T&uuml;lu evaluation set, plus a math anchor</td></tr>
-            <tr><th>Plasticity</th><td>probe</td><td>a copy of the checkpoint trained for 400 steps on a target the stream never contains (<a class="tl" href="#plasticity">&sect;3.3</a>)</td></tr>
+            <tr><th>Plasticity</th><td>probe</td><td>a copy of the checkpoint trained for 400 steps on a target the stream never contains (<a href="#plasticity">&sect;3.3</a>)</td></tr>
           </tbody>
         </table>
       </div>
@@ -161,96 +164,96 @@
       <div class="schema" id="s-stream">
         <div class="schema-x">
         <svg viewBox="0 0 780 250" role="img" aria-label="Schematic of the data stream and three baseline arms. The pretraining-only arm trains on each web crawl and skips every instruction slice. The naive continual arm trains on each crawl and then on its instruction slice. The oracle at cycle k retrains from scratch on all crawls so far and then on all instruction slices so far.">
-          <path d="M132 16H504" stroke="#c3cbd8" stroke-width="1.2" fill="none"/>
-          <path d="M510 16l-8-4v8z" fill="#c3cbd8"/>
-          <text x="518" y="20" font-size="11" fill="#8b95a7" class="mono">time</text>
-          <g font-size="13" font-weight="660" fill="#14171d">
+          <path d="M132 16H504" stroke="#cbcad4" stroke-width="1.2" fill="none"/>
+          <path d="M510 16l-8-4v8z" fill="#cbcad4"/>
+          <text x="518" y="20" font-size="11" fill="#a3a1ad">time</text>
+          <g font-size="13" font-weight="660" fill="#26262c">
             <text x="0" y="47">Data stream</text>
             <text x="0" y="101">Pretraining only</text>
             <text x="0" y="145">Naive continual</text>
             <text x="0" y="193">Retrained oracle</text>
           </g>
-          <g font-size="11.5" fill="#626d80">
+          <g font-size="11.5" fill="#6b6974">
             <text x="0" y="116">arm C</text>
             <text x="0" y="160">arm N</text>
             <text x="0" y="208">at cycle <tspan font-style="italic">k</tspan></text>
           </g>
-          <path d="M132 72H512" stroke="#e2e7ef" stroke-width="1" stroke-dasharray="2 4"/>
+          <path d="M132 72H512" stroke="#e6e5ec" stroke-width="1" stroke-dasharray="2 4"/>
 
           <!-- the stream -->
-          <g font-size="11.5" fill="#14171d" text-anchor="middle">
+          <g font-size="11.5" fill="#26262c" text-anchor="middle">
             <g class="st-blk" data-i="0">
-              <rect x="132" y="30" width="112" height="26" rx="5" fill="#dbe7fb" stroke="#8fb0ea"/>
+              <rect x="132" y="30" width="112" height="26" rx="5" fill="#deebff" stroke="#8fbaf5"/>
               <text x="188" y="47">A<tspan dy="3" font-size="8.5">1</tspan><tspan dy="-3"> (large)</tspan></text>
-              <rect x="248" y="30" width="24" height="26" rx="5" fill="#fde2c4" stroke="#eba055"/>
+              <rect x="248" y="30" width="24" height="26" rx="5" fill="#ffedc4" stroke="#f0b03f"/>
               <text x="260" y="47">B<tspan dy="3" font-size="8.5">1</tspan></text>
             </g>
             <g class="st-blk" data-i="1">
-              <rect x="276" y="30" width="36" height="26" rx="5" fill="#dbe7fb" stroke="#8fb0ea"/>
+              <rect x="276" y="30" width="36" height="26" rx="5" fill="#deebff" stroke="#8fbaf5"/>
               <text x="294" y="47">A<tspan dy="3" font-size="8.5">2</tspan></text>
-              <rect x="316" y="30" width="24" height="26" rx="5" fill="#fde2c4" stroke="#eba055"/>
+              <rect x="316" y="30" width="24" height="26" rx="5" fill="#ffedc4" stroke="#f0b03f"/>
               <text x="328" y="47">B<tspan dy="3" font-size="8.5">2</tspan></text>
             </g>
             <g class="st-blk" data-i="2">
-              <rect x="344" y="30" width="36" height="26" rx="5" fill="#dbe7fb" stroke="#8fb0ea"/>
+              <rect x="344" y="30" width="36" height="26" rx="5" fill="#deebff" stroke="#8fbaf5"/>
               <text x="362" y="47">A<tspan dy="3" font-size="8.5">3</tspan></text>
-              <rect x="384" y="30" width="24" height="26" rx="5" fill="#fde2c4" stroke="#eba055"/>
+              <rect x="384" y="30" width="24" height="26" rx="5" fill="#ffedc4" stroke="#f0b03f"/>
               <text x="396" y="47">B<tspan dy="3" font-size="8.5">3</tspan></text>
             </g>
-            <g class="st-blk" data-i="2.5" fill="#8b95a7" font-size="16">
+            <g class="st-blk" data-i="2.5" fill="#a3a1ad" font-size="16">
               <text x="426" y="47">&hellip;</text><text x="426" y="107">&hellip;</text><text x="426" y="151">&hellip;</text>
             </g>
             <g class="st-blk" data-i="3">
-              <rect x="444" y="30" width="36" height="26" rx="5" fill="#dbe7fb" stroke="#8fb0ea"/>
+              <rect x="444" y="30" width="36" height="26" rx="5" fill="#deebff" stroke="#8fbaf5"/>
               <text x="462" y="47">A<tspan dy="3" font-size="8.5">41</tspan></text>
-              <rect x="484" y="30" width="28" height="26" rx="5" fill="#fde2c4" stroke="#eba055"/>
+              <rect x="484" y="30" width="28" height="26" rx="5" fill="#ffedc4" stroke="#f0b03f"/>
               <text x="498" y="47">B<tspan dy="3" font-size="8.5">41</tspan></text>
             </g>
           </g>
 
           <!-- arm C: pretraining only -->
           <g>
-            <g class="st-blk" data-i="0"><rect x="132" y="90" width="112" height="26" rx="5" fill="#b9d0f7"/><rect x="248.5" y="90.5" width="23" height="25" rx="5" fill="none" stroke="#c3cbd8" stroke-dasharray="3 3"/></g>
-            <g class="st-blk" data-i="1"><rect x="276" y="90" width="36" height="26" rx="5" fill="#b9d0f7"/><rect x="316.5" y="90.5" width="23" height="25" rx="5" fill="none" stroke="#c3cbd8" stroke-dasharray="3 3"/></g>
-            <g class="st-blk" data-i="2"><rect x="344" y="90" width="36" height="26" rx="5" fill="#b9d0f7"/><rect x="384.5" y="90.5" width="23" height="25" rx="5" fill="none" stroke="#c3cbd8" stroke-dasharray="3 3"/></g>
-            <g class="st-blk" data-i="3"><rect x="444" y="90" width="36" height="26" rx="5" fill="#b9d0f7"/><rect x="484.5" y="90.5" width="27" height="25" rx="5" fill="none" stroke="#c3cbd8" stroke-dasharray="3 3"/></g>
+            <g class="st-blk" data-i="0"><rect x="132" y="90" width="112" height="26" rx="5" fill="#bcd8fd"/><rect x="248.5" y="90.5" width="23" height="25" rx="5" fill="none" stroke="#cbcad4" stroke-dasharray="3 3"/></g>
+            <g class="st-blk" data-i="1"><rect x="276" y="90" width="36" height="26" rx="5" fill="#bcd8fd"/><rect x="316.5" y="90.5" width="23" height="25" rx="5" fill="none" stroke="#cbcad4" stroke-dasharray="3 3"/></g>
+            <g class="st-blk" data-i="2"><rect x="344" y="90" width="36" height="26" rx="5" fill="#bcd8fd"/><rect x="384.5" y="90.5" width="23" height="25" rx="5" fill="none" stroke="#cbcad4" stroke-dasharray="3 3"/></g>
+            <g class="st-blk" data-i="3"><rect x="444" y="90" width="36" height="26" rx="5" fill="#bcd8fd"/><rect x="484.5" y="90.5" width="27" height="25" rx="5" fill="none" stroke="#cbcad4" stroke-dasharray="3 3"/></g>
           </g>
 
           <!-- arm N: naive continual -->
           <g>
-            <g class="st-blk" data-i="0"><rect x="132" y="134" width="112" height="26" rx="5" fill="#b9d0f7"/><rect x="248" y="134" width="24" height="26" rx="5" fill="#f9c48d"/></g>
-            <g class="st-blk" data-i="1"><rect x="276" y="134" width="36" height="26" rx="5" fill="#b9d0f7"/><rect x="316" y="134" width="24" height="26" rx="5" fill="#f9c48d"/></g>
-            <g class="st-blk" data-i="2"><rect x="344" y="134" width="36" height="26" rx="5" fill="#b9d0f7"/><rect x="384" y="134" width="24" height="26" rx="5" fill="#f9c48d"/></g>
-            <g class="st-blk" data-i="3"><rect x="444" y="134" width="36" height="26" rx="5" fill="#b9d0f7"/><rect x="484" y="134" width="28" height="26" rx="5" fill="#f9c48d"/></g>
-            <path id="st-nd" d="M0 -7 7 0 0 7 -7 0Z" transform="translate(526 147)" fill="#fff" stroke="#14171d" stroke-width="1.8" stroke-linejoin="round"/>
+            <g class="st-blk" data-i="0"><rect x="132" y="134" width="112" height="26" rx="5" fill="#bcd8fd"/><rect x="248" y="134" width="24" height="26" rx="5" fill="#f9c48d"/></g>
+            <g class="st-blk" data-i="1"><rect x="276" y="134" width="36" height="26" rx="5" fill="#bcd8fd"/><rect x="316" y="134" width="24" height="26" rx="5" fill="#f9c48d"/></g>
+            <g class="st-blk" data-i="2"><rect x="344" y="134" width="36" height="26" rx="5" fill="#bcd8fd"/><rect x="384" y="134" width="24" height="26" rx="5" fill="#f9c48d"/></g>
+            <g class="st-blk" data-i="3"><rect x="444" y="134" width="36" height="26" rx="5" fill="#bcd8fd"/><rect x="484" y="134" width="28" height="26" rx="5" fill="#f9c48d"/></g>
+            <path id="st-nd" d="M0 -7 7 0 0 7 -7 0Z" transform="translate(526 147)" fill="#fff" stroke="#26262c" stroke-width="1.8" stroke-linejoin="round"/>
           </g>
 
           <!-- the oracle, one drawing per cycle shown -->
-          <g font-size="11.5" fill="#14171d" text-anchor="middle">
+          <g font-size="11.5" fill="#26262c" text-anchor="middle">
             <g class="st-or" data-s="0" style="display:none">
-              <rect x="132" y="182" width="110" height="26" rx="5" fill="#b9d0f7"/><text x="187" y="199">A<tspan dy="3" font-size="8.5">1</tspan></text>
+              <rect x="132" y="182" width="110" height="26" rx="5" fill="#bcd8fd"/><text x="187" y="199">A<tspan dy="3" font-size="8.5">1</tspan></text>
               <rect x="246" y="182" width="26" height="26" rx="5" fill="#f9c48d"/><text x="259" y="199">B<tspan dy="3" font-size="8.5">1</tspan></text>
-              <path d="M0 -7 7 0 0 7 -7 0Z" transform="translate(286 195)" fill="#fff" stroke="#14171d" stroke-width="1.8" stroke-linejoin="round"/>
+              <path d="M0 -7 7 0 0 7 -7 0Z" transform="translate(286 195)" fill="#fff" stroke="#26262c" stroke-width="1.8" stroke-linejoin="round"/>
             </g>
             <g class="st-or" data-s="1" style="display:none">
-              <rect x="132" y="182" width="160" height="26" rx="5" fill="#b9d0f7"/><text x="212" y="199">A<tspan dy="3" font-size="8.5">1</tspan><tspan dy="-3">, A</tspan><tspan dy="3" font-size="8.5">2</tspan><tspan dy="-3"> &middot; from scratch</tspan></text>
+              <rect x="132" y="182" width="160" height="26" rx="5" fill="#bcd8fd"/><text x="212" y="199">A<tspan dy="3" font-size="8.5">1</tspan><tspan dy="-3">, A</tspan><tspan dy="3" font-size="8.5">2</tspan><tspan dy="-3"> &middot; from scratch</tspan></text>
               <rect x="296" y="182" width="44" height="26" rx="5" fill="#f9c48d"/><text x="318" y="199">B<tspan dy="3" font-size="8.5">1</tspan><tspan dy="-3">, B</tspan><tspan dy="3" font-size="8.5">2</tspan></text>
-              <path d="M0 -7 7 0 0 7 -7 0Z" transform="translate(354 195)" fill="#fff" stroke="#14171d" stroke-width="1.8" stroke-linejoin="round"/>
+              <path d="M0 -7 7 0 0 7 -7 0Z" transform="translate(354 195)" fill="#fff" stroke="#26262c" stroke-width="1.8" stroke-linejoin="round"/>
             </g>
             <g class="st-or" data-s="2" style="display:none">
-              <rect x="132" y="182" width="214" height="26" rx="5" fill="#b9d0f7"/><text x="239" y="199">A<tspan dy="3" font-size="8.5">1</tspan><tspan dy="-3"> &hellip; A</tspan><tspan dy="3" font-size="8.5">3</tspan><tspan dy="-3"> &middot; shuffled, from scratch</tspan></text>
+              <rect x="132" y="182" width="214" height="26" rx="5" fill="#bcd8fd"/><text x="239" y="199">A<tspan dy="3" font-size="8.5">1</tspan><tspan dy="-3"> &hellip; A</tspan><tspan dy="3" font-size="8.5">3</tspan><tspan dy="-3"> &middot; shuffled, from scratch</tspan></text>
               <rect x="350" y="182" width="58" height="26" rx="5" fill="#f9c48d"/><text x="379" y="199">B<tspan dy="3" font-size="8.5">1</tspan><tspan dy="-3"> &hellip; B</tspan><tspan dy="3" font-size="8.5">3</tspan></text>
-              <path d="M0 -7 7 0 0 7 -7 0Z" transform="translate(422 195)" fill="#fff" stroke="#14171d" stroke-width="1.8" stroke-linejoin="round"/>
+              <path d="M0 -7 7 0 0 7 -7 0Z" transform="translate(422 195)" fill="#fff" stroke="#26262c" stroke-width="1.8" stroke-linejoin="round"/>
             </g>
             <g class="st-or" data-s="3">
-              <rect x="132" y="182" width="296" height="26" rx="5" fill="#b9d0f7"/><text x="280" y="199">A<tspan dy="3" font-size="8.5">1</tspan><tspan dy="-3"> &hellip; A</tspan><tspan dy="3" font-size="8.5">41</tspan><tspan dy="-3"> &middot; shuffled, one long cosine, from scratch</tspan></text>
+              <rect x="132" y="182" width="296" height="26" rx="5" fill="#bcd8fd"/><text x="280" y="199">A<tspan dy="3" font-size="8.5">1</tspan><tspan dy="-3"> &hellip; A</tspan><tspan dy="3" font-size="8.5">41</tspan><tspan dy="-3"> &middot; shuffled, one long cosine, from scratch</tspan></text>
               <rect x="432" y="182" width="80" height="26" rx="5" fill="#f9c48d"/><text x="472" y="199">B<tspan dy="3" font-size="8.5">1</tspan><tspan dy="-3"> &hellip; B</tspan><tspan dy="3" font-size="8.5">41</tspan></text>
-              <path d="M0 -7 7 0 0 7 -7 0Z" transform="translate(526 195)" fill="#fff" stroke="#14171d" stroke-width="1.8" stroke-linejoin="round"/>
+              <path d="M0 -7 7 0 0 7 -7 0Z" transform="translate(526 195)" fill="#fff" stroke="#26262c" stroke-width="1.8" stroke-linejoin="round"/>
             </g>
           </g>
 
           <!-- notes on the right -->
-          <g font-size="12" fill="#384050">
+          <g font-size="12" fill="#3b3b43">
             <text x="544" y="41">41 web crawls, 2013&ndash;2017, each</text><text x="544" y="56">followed by a fresh instruction slice</text>
             <text x="544" y="107">skips every instruction slice</text>
             <text x="544" y="144">pretrain, then instruction-tune,</text><text x="544" y="159">every cycle</text>
@@ -258,10 +261,10 @@
           </g>
 
           <!-- key -->
-          <g font-size="12" fill="#626d80">
-            <rect x="132" y="231" width="16" height="11" rx="3" fill="#b9d0f7"/><text x="155" y="241">web text (pretraining data, A)</text>
+          <g font-size="12" fill="#6b6974">
+            <rect x="132" y="231" width="16" height="11" rx="3" fill="#bcd8fd"/><text x="155" y="241">web text (pretraining data, A)</text>
             <rect x="346" y="231" width="16" height="11" rx="3" fill="#f9c48d"/><text x="369" y="241">instruction data (post-training, B)</text>
-            <path d="M0 -6 6 0 0 6 -6 0Z" transform="translate(596 236.5)" fill="#fff" stroke="#14171d" stroke-width="1.6" stroke-linejoin="round"/><text x="609" y="241">release point</text>
+            <path d="M0 -6 6 0 0 6 -6 0Z" transform="translate(596 236.5)" fill="#fff" stroke="#26262c" stroke-width="1.6" stroke-linejoin="round"/><text x="609" y="241">release point</text>
           </g>
         </svg>
         </div>
@@ -367,7 +370,7 @@
       <li><strong>Each later dump removes less.</strong> The rise in instruction loss caused by one later dump shrinks over the cycles: 0.6 &rarr; 0.1 nat (math: 1.1 &rarr; 0.25). Past post-training lowers the cost of the next release: after the next pretraining update, the model is closer to its previous instruction level. It still needs an instruction step, only a shorter one. Narrow math data swing about twice as much as the broad mixture and also recover more, which looks like a skill that is overwritten and can be restored.</li>
       <li><strong>Trunk-and-branch against interleaved.</strong> From the pretraining-only trunk C, 250 instruction-tuning steps on an 8k buffer reach an instruction loss of only 2.273. From N, 50 steps on the same buffer reach 1.909. The branch never saw the earlier slices \(B_j\), whereas N has absorbed 41 of them into its weights. (N also paid for that compute earlier, so this is not a win at equal cost.)</li>
     </ul>
-    <p>Whether a history helps depends on how hard the stream shifts; <a class="tl" href="#shifts">&sect;3.6</a> repeats the comparison across domains and languages.</p>
+    <p>Whether a history helps depends on how hard the stream shifts; <a href="#shifts">&sect;3.6</a> repeats the comparison across domains and languages.</p>
 
     <h3 id="methods"><span class="kicker">3.2 &middot; Methods</span>What mainstream methods do with both kinds of data</h3>
     <p>We then tested the methods one would reach for first. Each is implemented in its simplest faithful form.</p>
@@ -426,13 +429,13 @@
       <div class="fig-sub">With one release, and with four releases at \(k=4, 8, 16, 41\).</div>
       <div class="hbars">
         <div class="hb-group">One release, at cycle 41</div>
-        <span class="hb-name">Naive continual</span><span class="hb-track"><span class="hb-fill" style="--w:38.92%;--c:#dd6b10"></span></span><span class="hb-val">83,018</span>
-        <span class="hb-name">Full-history redo</span><span class="hb-track"><span class="hb-fill" style="--w:38.92%;--c:#8b95a7"></span></span><span class="hb-val">83,018</span>
-        <span class="hb-name">Retrained oracle</span><span class="hb-track"><span class="hb-fill" style="--w:38.92%;--c:#27324a"></span></span><span class="hb-val">83,018</span>
+        <span class="hb-name">Naive continual</span><span class="hb-track"><span class="hb-fill" style="--w:38.92%;--c:#ee9a12"></span></span><span class="hb-val">83,018</span>
+        <span class="hb-name">Full-history redo</span><span class="hb-track"><span class="hb-fill" style="--w:38.92%;--c:#a3a1ad"></span></span><span class="hb-val">83,018</span>
+        <span class="hb-name">Retrained oracle</span><span class="hb-track"><span class="hb-fill" style="--w:38.92%;--c:#34343c"></span></span><span class="hb-val">83,018</span>
         <div class="hb-group">Four releases, at cycles 4, 8, 16, 41</div>
-        <span class="hb-name">Naive continual</span><span class="hb-track"><span class="hb-fill" style="--w:38.92%;--c:#dd6b10"></span></span><span class="hb-val">83,018<small>prefix reused</small></span>
-        <span class="hb-name">Repeated redo</span><span class="hb-track"><span class="hb-fill" style="--w:42.2%;--c:#8b95a7"></span></span><span class="hb-val">90,018</span>
-        <span class="hb-name">Repeated oracle</span><span class="hb-track"><span class="hb-fill" style="--w:100%;--c:#27324a"></span></span><span class="hb-val">213,322<small>2.57&times;</small></span>
+        <span class="hb-name">Naive continual</span><span class="hb-track"><span class="hb-fill" style="--w:38.92%;--c:#ee9a12"></span></span><span class="hb-val">83,018<small>prefix reused</small></span>
+        <span class="hb-name">Repeated redo</span><span class="hb-track"><span class="hb-fill" style="--w:42.2%;--c:#a3a1ad"></span></span><span class="hb-val">90,018</span>
+        <span class="hb-name">Repeated oracle</span><span class="hb-track"><span class="hb-fill" style="--w:100%;--c:#34343c"></span></span><span class="hb-val">213,322<small>2.57&times;</small></span>
       </div>
       <figcaption><b>Figure 7.</b> Cost in training steps. Four releases cost the continual model nothing extra; the repeated oracle needs 2.57&times; as many steps.</figcaption>
     </figure>
@@ -460,7 +463,7 @@
 
     <figure class="fig-block" id="fig-9">
       <div id="c-plast"></div>
-      <figcaption><b>Figure 9.</b> The 400-step probe mean at \(k=41\), as a difference from the pretraining-only model. Every model that has been instruction-tuned adapts worse to books and better to code; before its instruction stage the oracle is close to zero on both. Two-way replay and joint training are introduced in <a class="tl" href="#mixing">&sect;3.4</a>; the code probe was not reported for two-way replay.</figcaption>
+      <figcaption><b>Figure 9.</b> The 400-step probe mean at \(k=41\), as a difference from the pretraining-only model. Every model that has been instruction-tuned adapts worse to books and better to code; before its instruction stage the oracle is close to zero on both. Two-way replay and joint training are introduced in <a href="#mixing">&sect;3.4</a>; the code probe was not reported for two-way replay.</figcaption>
     </figure>
 
     <p>Instruction tuning does not damage the ability to learn in general. It moves the model toward instruction-like text and away from web-like prose, and the probe mostly reads the distance to the target.</p>
@@ -555,9 +558,9 @@
       <div class="fig-title">Final loss of a fixed Vietnamese probe</div>
       <div class="fig-sub">NLL in nats; lower is better.</div>
       <div class="hbars">
-        <span class="hb-name">Stationary mixture of the same data</span><span class="hb-track"><span class="hb-fill" style="--w:60.02%;--c:#0b9488"></span></span><span class="hb-val">1.393</span>
-        <span class="hb-name">Random initialization</span><span class="hb-track"><span class="hb-fill" style="--w:64.8%;--c:#8b95a7"></span></span><span class="hb-val">1.504</span>
-        <span class="hb-name">Sequential history</span><span class="hb-track"><span class="hb-fill" style="--w:100%;--c:#dd6b10"></span></span><span class="hb-val">2.321</span>
+        <span class="hb-name">Stationary mixture of the same data</span><span class="hb-track"><span class="hb-fill" style="--w:60.02%;--c:#17998c"></span></span><span class="hb-val">1.393</span>
+        <span class="hb-name">Random initialization</span><span class="hb-track"><span class="hb-fill" style="--w:64.8%;--c:#a3a1ad"></span></span><span class="hb-val">1.504</span>
+        <span class="hb-name">Sequential history</span><span class="hb-track"><span class="hb-fill" style="--w:100%;--c:#ee9a12"></span></span><span class="hb-val">2.321</span>
       </div>
       <figcaption><b>Figure 16.</b> After eight languages in sequence, the model learns the probe worse than a model that starts from random weights, and far worse than one trained on the same data as a stationary mixture.</figcaption>
     </figure>
@@ -581,7 +584,7 @@
 
     <div class="endmatter">
       <h2 id="ack">Acknowledgments</h2>
-      <p>This is joint work with <a class="tl" href="https://azanette.com/" target="_blank" rel="noopener">Prof. Andrea Zanette</a> at Carnegie Mellon University, who posed the question and advised the project throughout.</p>
+      <p>This is joint work with <a href="https://azanette.com/" target="_blank" rel="noopener">Prof. Andrea Zanette</a> at Carnegie Mellon University, who posed the question and advised the project throughout.</p>
 
       <h2 id="cite">Citation</h2>
       <p>If you find this useful, please cite it as:</p>
@@ -623,7 +626,7 @@
 <footer class="foot">
   <div class="wrap">
     <span>&copy; 2026 Zhiqi Liang &middot; San Diego, California</span>
-    <span><a href="../../../">Home</a> &middot; <a href="../../../#work">Research</a> &middot; <a href="#main">Back to top &uarr;</a></span>
+    <span><a href="../../../">Home</a> &middot; <a href="../../../#work">Papers</a> &middot; <a href="#main">Back to top &uarr;</a></span>
   </div>
 </footer>
 
@@ -634,9 +637,9 @@
 
 <script src="../../../assets/vendor/katex/katex.min.js" defer></script>
 <script src="../../../assets/vendor/katex/auto-render.min.js" defer></script>
-<script src="../../../assets/js/site.js" defer></script>
-<script src="../../../assets/js/charts.js" defer></script>
-<script src="../../../assets/js/article.js" defer></script>
-<script src="page.js" defer></script>
+<script src="../../../assets/js/site.js?v=2" defer></script>
+<script src="../../../assets/js/charts.js?v=2" defer></script>
+<script src="../../../assets/js/article.js?v=2" defer></script>
+<script src="page.js?v=2" defer></script>
 </body>
 </html>

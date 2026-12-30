@@ -4,7 +4,7 @@
   'use strict';
   if (!window.Charts) return;
   var C = Charts.palette, K = Charts.inks, f = Charts.fmt;
-  var TEAL = C.teal, ORANGE = C.orange, BLUE = C.blue, MUTE = '#8b95a7';
+  var TEAL = C.teal, ORANGE = C.orange, BLUE = C.blue, MUTE = '#a3a1ad';
 
   /* Table 3: validation loss at each protocol's best weight decay (P0, shared 29,280-step budget). */
   var T3 = [
@@ -38,7 +38,7 @@
     bands: [{ y0: 0, y1: 0.2, fill: 'rgba(29,95,214,.07)', label: 'beats the oracle', labelColor: K.blue }],
     refs: [{ y: 0, label: 'early-stopping oracle + its own anneal', below: true, hideNarrow: true }],
     series: [
-      { name: 'Oracle without the anneal', color: MUTE, ink: '#626d80', dash: '5 5', marker: 'none', endLabel: false, points: gapSeries('oracle', 'annealed') },
+      { name: 'Oracle without the anneal', color: MUTE, ink: '#6b6974', dash: '5 5', marker: 'none', endLabel: false, points: gapSeries('oracle', 'annealed') },
       { name: 'Constant, read at convergence', color: TEAL, ink: K.teal, marker: 'square', endLabel: 'Constant', points: gapSeries('constant', 'annealed') },
       { name: 'Cosine endpoint', color: ORANGE, ink: K.orange, marker: 'triangle', endLabel: 'Cosine', points: gapSeries('cosine', 'annealed') },
       { name: 'Stationary decoding', color: BLUE, ink: K.blue, width: 2.6, r: 5, endLabel: 'Stationary decoding', points: gapSeries('decode', 'annealed') }
@@ -90,7 +90,7 @@
     height: 340, aspect: 0.48, endLabels: false, legend: false, crosshair: false,
     x: { type: 'log', domain: [0.8, 270], ticks: cosD.map(function (r) { return { v: r.D, label: (r.D === 213.9 ? '214' : r.D) + 'M', sub: r.ep + ' ep', hideNarrow: (r.D === 2 || r.D === 8 || r.D === 32 || r.D === 128) }; }), label: 'training tokens D, with epochs in the 29,280-step budget', name: 'Data budget' },
     y: { domain: [-0.7, 0.25], ticks: [-0.6, -0.4, -0.2, 0, 0.2], digits: 3, tickDigits: 1, signed: true },
-    bands: [{ y0: 0, y1: 0.25, fill: 'rgba(221,107,16,.08)' }],
+    bands: [{ y0: 0, y1: 0.25, fill: 'rgba(238,154,18,.08)' }],
     refs: [{ y: 0, label: 'oracle early stopping', labelAt: 60, below: true }],
     notes: [{ x: 5.7, y: -0.36, text: 'at 4M and 8M the best checkpoint\nalong the way still wins by 0.09–0.10', anchor: 'start', dx: 26, hideNarrow: true }],
     series: [{ name: 'Cosine endpoint', color: ORANGE, ink: K.orange, stems: true, line: false, marker: 'triangle', r: 5.5,

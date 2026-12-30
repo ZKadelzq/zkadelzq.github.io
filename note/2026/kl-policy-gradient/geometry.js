@@ -5,7 +5,7 @@
   'use strict';
   var doc = document, NS = 'http://www.w3.org/2000/svg';
   var still = (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) || /[?&]static\b/.test(location.search);
-  var WARM = '#dd6b10', BLUE = '#1d5fd6', INK = '#27324a';
+  var WARM = '#ee9a12', BLUE = '#2a74ea', INK = '#34343c';
 
   /* --------------------------------------------------------------- helpers */
   function el(name, attrs, parent, text) {
@@ -104,7 +104,7 @@
       /* one standard deviation of the features in every direction: Sigma^(1/2) applied to a circle */
       var a = through(p, lift([1, 0])), b = through(p, lift([0, 1])), fa = flat(a), fb = flat(b), S = power([fa[0], fb[0], fa[1], fb[1]], 0.5), d = '', i, t, v;
       for (i = 0; i < 72; i++) { t = i / 72 * 2 * Math.PI; v = act(S, [Math.cos(t), Math.sin(t)]); d += (i ? 'L' : 'M') + f1(at[0] + v[0] * UNIT) + ' ' + f1(at[1] - v[1] * UNIT); }
-      el('path', { d: d + 'Z', fill: 'rgba(221,107,16,.15)', stroke: WARM, 'stroke-width': 1.4, 'stroke-opacity': 0.8 }, svg);
+      el('path', { d: d + 'Z', fill: 'rgba(238,154,18,.15)', stroke: WARM, 'stroke-width': 1.4, 'stroke-opacity': 0.8 }, svg);
       C.forEach(function (c, q) {
         var dx = c[0] - at[0], dy = c[1] - at[1], L = Math.hypot(dx, dy), ux = dx / L, uy = dy / L, w = 1.2 + 6.5 * p[q], h = Math.min(8 + 9 * p[q], L), k = h * 0.42 + w * 0.2;
         el('line', { x1: f1(at[0]), y1: f1(at[1]), x2: f1(c[0] - ux * h * 0.85), y2: f1(c[1] - uy * h * 0.85), stroke: INK, 'stroke-width': f1(w), 'stroke-opacity': 0.88 }, svg);
@@ -131,7 +131,7 @@
     };
     for (k = 0; k < N; k++) for (j = 0; j <= k; j++) { cell(P(k, j), P(k + 1, j), P(k + 1, j + 1)); if (j < k) cell(P(k, j), P(k, j + 1), P(k + 1, j + 1)); }
     var shade = function (t) {
-      var a = [255, 253, 250], b = [240, 152, 78];
+      var a = [255, 252, 245], b = [255, 184, 52];
       return 'rgb(' + a.map(function (v, q) { return Math.round(v + (b[q] - v) * Math.pow(t, 0.9)); }).join(',') + ')';
     };
     cells.forEach(function (d, b) { var c = shade(b / (BINS - 1)); if (d) el('path', { d: d, fill: c, stroke: c, 'stroke-width': 0.6 }, left); });
@@ -139,7 +139,7 @@
     var key = el('g', { transform: 'translate(292 60)' }, left);
     el('text', { x: 0, y: -12, 'class': 'g-sub' }, key, 'step that survives');
     for (i = 0; i < BINS; i++) el('rect', { x: i * 3, y: 0, width: 3.4, height: 9, fill: shade(i / (BINS - 1)) }, key);
-    el('rect', { x: 0, y: 0, width: BINS * 3, height: 9, fill: 'none', stroke: '#c9b8a6', 'stroke-width': 0.8 }, key);
+    el('rect', { x: 0, y: 0, width: BINS * 3, height: 9, fill: 'none', stroke: '#cfc3b6', 'stroke-width': 0.8 }, key);
     el('text', { x: 0, y: 23, 'class': 'g-sub' }, key, '0%');
     el('text', { x: BINS * 3, y: 23, 'text-anchor': 'end', 'class': 'g-sub' }, key, '48%');
     var ref = spot(REF);
@@ -147,7 +147,7 @@
     el('text', { x: ref[0], y: ref[1] - 13, 'text-anchor': 'middle', 'class': 'g-sub g-halo' }, left, 'reference');
     el('circle', { cx: V[0][0], cy: V[0][1], r: 10, fill: 'none', stroke: BLUE, 'stroke-opacity': 0.35, 'stroke-width': 1.5 }, left);
     el('circle', { cx: V[0][0], cy: V[0][1], r: 5, fill: BLUE, stroke: '#fff', 'stroke-width': 1.5 }, left);
-    el('text', { x: V[0][0] - 17, y: V[0][1] + 5, 'text-anchor': 'end', 'class': 'g-lab', fill: '#0f3f9c' }, left, 'optimum');
+    el('text', { x: V[0][0] - 17, y: V[0][1] + 5, 'text-anchor': 'end', 'class': 'g-lab', fill: '#1a5fd0' }, left, 'optimum');
     var hand = el('g', { 'class': 'g-hand', tabindex: 0, role: 'button', 'aria-label': 'The policy. Drag it, or move it with the arrow keys.' }, left);
     el('circle', { r: 22, fill: 'transparent' }, hand);
     el('circle', { r: 9.5, fill: INK, stroke: '#fff', 'stroke-width': 2.5 }, hand);
@@ -161,11 +161,11 @@
         ['raise the best arm', 'raise the decoy', 'raise the third arm'][q]);
     });
     el('circle', { cx: CX, cy: CY, r: RAD, 'class': 'g-circle' }, right);
-    var oval = el('path', { fill: 'rgba(221,107,16,.13)', stroke: WARM, 'stroke-width': 1.5, 'stroke-opacity': 0.75 }, right);
+    var oval = el('path', { fill: 'rgba(238,154,18,.13)', stroke: WARM, 'stroke-width': 1.5, 'stroke-opacity': 0.75 }, right);
     var toOpt = arrow(right, BLUE, 2.8), toGrad = arrow(right, WARM, 3.2);
     el('circle', { cx: CX, cy: CY, r: 4.5, fill: INK, stroke: '#fff', 'stroke-width': 1.5 }, right);
-    var tagO = el('text', { 'class': 'g-lab g-halo', fill: '#0f3f9c' }, right, 'step toward the optimum');
-    var tagG = el('text', { 'class': 'g-lab g-halo', fill: '#9a4700' }, right, 'gradient');
+    var tagO = el('text', { 'class': 'g-lab g-halo', fill: '#1a5fd0' }, right, 'step toward the optimum');
+    var tagG = el('text', { 'class': 'g-lab g-halo', fill: '#a86a00' }, right, 'gradient');
 
     var cur = REF.slice(), stop = function () {}, touched = false;
     function show(p) {
@@ -390,7 +390,7 @@
     var box = el('path', { 'class': 'g-box' }, g);
     var toOpt = arrow(g, BLUE, 3), toGrad = arrow(g, WARM, 3);
     el('circle', { r: 4.5, fill: INK, stroke: '#fff', 'stroke-width': 1.5 }, g);
-    var tO = el('text', { 'class': 'g-lab g-halo2', fill: '#0f3f9c' }, g, 'to the optimum'), tG = el('text', { 'class': 'g-lab g-halo2', fill: '#9a4700' }, g, 'gradient');
+    var tO = el('text', { 'class': 'g-lab g-halo2', fill: '#1a5fd0' }, g, 'to the optimum'), tG = el('text', { 'class': 'g-lab g-halo2', fill: '#a86a00' }, g, 'gradient');
     var name = el('text', { x: 20, y: 32, 'class': 'g-name g-halo2' }, svg), nameS = el('text', { x: 20, y: 51, 'class': 'g-sub g-halo2' }, svg);
     el('text', { x: 20, y: 318, 'class': 'g-sub g-halo2 g-key' }, svg, 'ovals: equal KL from the reference');
     el('text', { x: 20, y: 336, 'class': 'g-sub g-halo2 g-key' }, svg, 'shaded: one sign step in whitened coordinates');

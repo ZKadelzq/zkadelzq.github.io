@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   var C = window.Charts ? Charts.palette : {}, K = window.Charts ? Charts.inks : {};
-  var BLUE = C.blue, ORANGE = C.orange, TEAL = C.teal, INK = C.ink, MUTE = '#8b95a7';
+  var BLUE = C.blue, ORANGE = C.orange, TEAL = C.teal, INK = C.ink, MUTE = '#a3a1ad';
   var still = (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) || /[?&]static\b/.test(location.search);
 
   if (window.Charts) {

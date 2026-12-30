@@ -11,44 +11,47 @@
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://zkadelzq.github.io/blog/2026/stationary-decoding/">
 <link rel="canonical" href="https://zkadelzq.github.io/blog/2026/stationary-decoding/">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231d5fd6'/%3E%3Ctext x='32' y='43' font-family='Helvetica,Arial,sans-serif' font-size='30' font-weight='700' fill='%23fff' text-anchor='middle'%3EZL%3C/text%3E%3C/svg%3E">
-<link rel="preload" href="../../../assets/fonts/HankenGrotesk-var-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="icon" href="../../../assets/img/icon.png" type="image/png" sizes="96x96">
+<link rel="icon" href="../../../assets/img/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../../assets/img/icon-touch.png">
+<link rel="preload" href="../../../assets/fonts/SourceSerif4-var-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../../assets/fonts/LibreFranklin-var-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../../../assets/vendor/katex/katex.min.css">
-<link rel="stylesheet" href="../../../assets/css/site.css">
-<link rel="stylesheet" href="../../../assets/css/article.css">
+<link rel="stylesheet" href="../../../assets/css/site.css?v=2">
+<link rel="stylesheet" href="../../../assets/css/article.css?v=2">
 <script>document.documentElement.classList.remove('no-js');</script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 
-<nav class="nav" id="nav" data-solid aria-label="Primary">
+<header class="bar">
   <div class="wrap">
-    <a class="brand" href="../../../">Zhiqi Liang</a>
-    <button class="nav-toggle" id="navToggle" aria-label="Open menu" aria-expanded="false" aria-controls="navLinks">
-      <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 6.5h16M3 11h16M3 15.5h16"/></svg>
-    </button>
-    <div class="nav-links" id="navLinks">
-      <a href="../../../#about">About</a>
-      <a href="../../../#research" class="on">Research</a>
+    <a class="brand" href="../../../" aria-label="Zhiqi Liang, home">
+      <svg class="mk" viewBox="114.9 85.0 823.4 775.0" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M369.6 289.4C368 289.6 367.9 291.9 369.4 294C375.8 303.3 407 315.7 471.8 334.7C475.2 335.7 495.1 341.3 500.5 342.9C502.2 343.4 504.6 344 505.6 344.3C507.7 344.9 511.9 346.1 518.6 347.9C521 348.6 523.4 349.3 524 349.4C524.6 349.6 526.9 350.2 529.2 350.9C531.5 351.5 534 352.2 534.8 352.4C535.6 352.7 537.7 353.2 539.3 353.7C558.2 358.9 568.3 361.8 580.2 365.3C587.6 367.5 587.5 367.4 587.3 367.5C587.1 367.6 578.2 370.2 572 372C563.9 374.3 559.6 375.5 549.5 378.2C542.2 380.2 541.4 380.5 526.8 384.3C516.5 387.1 517.1 386.9 509.8 388.9C502.8 390.7 502.6 390.8 499.6 391.6C497.4 392.2 493 393.3 490.8 393.9C490.4 394 488.5 394.5 486.5 395C484.5 395.6 482.1 396.2 481.1 396.5C480 396.8 478.7 397.1 478 397.3C477.4 397.5 473.6 398.5 469.7 399.5C465.8 400.5 462.1 401.5 461.4 401.7C460.8 401.9 457.9 402.6 454.9 403.4C452 404.2 449 405 448.4 405.2C447.7 405.4 446.5 405.7 445.6 405.9C444.7 406.2 442.6 406.7 440.9 407.2C439.2 407.6 437.2 408.2 436.4 408.4C424.2 411.7 414.5 414.3 411.1 415.2C401.7 417.8 398.7 418.6 394 419.9C380 423.8 362.5 428.8 350.6 432.3C348.6 432.9 346.2 433.6 345.2 433.9C276.5 454.1 230.2 471.7 196.8 490.5C144.9 519.6 115.1 557 115 593.2C114.9 615.4 125.5 634.9 149.5 657.2C169.9 676.1 205.5 699.5 258.5 729C267.6 734 278.2 739.9 282.9 742.4C283.5 742.7 284.2 743 284.4 743.2C284.7 743.3 285.7 743.9 286.7 744.4C287.7 745 289.3 745.8 290.3 746.3C300.7 751.9 317.5 760.8 329.6 767.1C335.3 770 337.9 771.4 344.9 775C350 777.6 366.8 786.2 377.2 791.6C388.2 797.1 389.8 797.9 394.8 800.5C397.6 801.9 401.6 803.9 403.7 805C407.9 807.1 438.5 822.6 452.2 829.5C456.9 831.9 464.1 835.5 468.2 837.6C472.4 839.7 478.9 842.9 482.6 844.8C486.3 846.7 492.9 850 497.2 852.2C501.5 854.4 506.8 857 508.8 858.1L512.6 860L725.5 860L938.3 859.9L935.1 857.9C928.3 853.5 926.7 852.5 919.6 848.1C912.7 843.8 911.8 843.2 907.2 840.4C885.1 826.9 862.8 814 836.2 799.4C823 792.1 806.4 783.2 791.5 775.4C790 774.6 788.2 773.7 787.6 773.4C783.4 771.1 766.3 762.4 754.2 756.2C747 752.5 716.8 737.5 708.5 733.4C698 728.3 684.8 721.9 677.2 718.2C667.5 713.5 658.3 709.1 657.2 708.6C656.6 708.3 653.5 706.8 650.4 705.3C647.2 703.8 644.1 702.3 643.3 701.9C630.9 696 627.1 694.2 626.1 693.8C625.5 693.5 623.4 692.5 621.4 691.6C615 688.5 600.2 681.5 590.4 677C583.9 673.9 581.6 672.8 576.4 670.4C573.3 668.9 568.5 666.7 565.9 665.5C563.2 664.2 559.5 662.5 557.5 661.6C555.5 660.6 553.4 659.6 552.7 659.3C552 659 544.8 655.6 536.7 651.8C528.6 648.1 520.7 644.4 519.2 643.7C517.7 643 511.2 639.9 504.8 636.9C498.3 633.9 492.2 631.1 491.1 630.6C483.5 627 462.8 617.2 452.6 612.4C450.4 611.3 448 610.2 447.3 609.9C444.6 608.6 440.4 606.5 435.6 604.2C432.8 602.9 430 601.5 429.2 601.2C408.6 591.4 380.7 577.3 364.1 568.3C353.1 562.4 337.5 553.5 337.8 553.3C337.9 553.3 339.1 552.9 340.4 552.4C353 547.9 369 542.4 385.4 537.1C394.4 534.1 405.2 530.7 411.2 528.8C412.7 528.3 416.8 527 420.3 525.9C423.8 524.8 429.6 523 433.2 521.9C436.8 520.8 440 519.8 440.4 519.6C441.2 519.4 461 513.3 463.4 512.6C476.5 508.6 479.7 507.6 480.2 507.5C480.5 507.4 484.7 506.1 489.4 504.6C494.2 503.2 499.6 501.6 501.4 501C503.2 500.5 506.3 499.5 508.2 498.9C512.3 497.7 521.5 494.9 530.7 492.1C534.1 491.1 538.7 489.7 540.8 489C543 488.4 545.7 487.6 546.9 487.2C548.1 486.8 551.1 485.9 553.6 485.1C556.1 484.4 559.6 483.3 561.4 482.8C574.2 478.8 588.6 474.3 601.8 470.2C698.6 439.5 738.4 422 753.4 403.6C771.6 381.2 751.2 355.5 701.9 338.8C683.3 332.6 661.3 327.3 628.9 321.4C622.6 320.2 621.7 320.1 616.2 319.1C576.4 312.2 521.1 304.4 467.9 298.1C465 297.8 461.9 297.4 461 297.3C417.6 292.2 374.6 288.5 369.6 289.4Z"/><circle class="dot" cx="500" cy="163.0" r="78" fill="var(--dot,#f4573a)"/></svg>
+      <span>Zhiqi Liang</span>
+    </a>
+    <nav aria-label="Sections">
+      <a href="../../../#research">Research</a>
+      <a href="../../../#work" aria-current="true">Papers</a>
       <a href="../../../#notes">Notes</a>
       <a href="../../../#education">Education</a>
-      <a href="../../../#teaching">Teaching &amp; Service</a>
+      <a href="../../../#teaching">Teaching</a>
       <a href="../../../#honors">Honors</a>
       <a href="../../../#beyond">Beyond</a>
-    </div>
+    </nav>
   </div>
-</nav>
+</header>
 
 <main id="main">
 <header class="post-head">
   <div class="wrap">
     <div class="inner">
-      <p class="crumb"><a href="../../../">Zhiqi Liang</a><span class="sep">&rsaquo;</span><a href="../../../#work">Research</a><span class="sep">&rsaquo;</span><span class="here">Stationary decoding</span></p>
+      <p class="crumb"><a href="../../../">Zhiqi Liang</a><span class="sep">&rsaquo;</span><a href="../../../#work">Papers</a><span class="sep">&rsaquo;</span><span class="here">Stationary decoding</span></p>
       <p class="post-date"><span class="kind">Research blog</span><span class="dot">&middot;</span>August 31, 2026</p>
       <h1>Does Regularization-to-Convergence Beat Oracle Early Stopping?</h1>
       <p class="dek">Early stopping needs a last step to look back from. A weight-decayed run can do without one: let it settle at a constant learning rate, decode any point with a short anneal, and it beats the early-stopping oracle across a wide range of weight decay.</p>
       <div class="byline">
-        <img src="../../../assets/img/zhiqi-liang-small.jpg" width="38" height="38" alt="">
+        <img src="../../../assets/img/avatar.webp" width="38" height="38" alt="">
         <span>By <a href="../../../">Zhiqi Liang</a></span>
       </div>
     </div>
@@ -56,7 +59,7 @@
     <figure class="post-hero">
       <div class="hero-card">
         <div id="c-hero"></div>
-        <figcaption class="cap">Each point is one data budget at the protocol&rsquo;s best weight decay, on the 13.8M-parameter model. Zero is the early-stopping oracle <em>after it receives its own anneal</em>, the strongest baseline we could build. Computed from <a class="tl" href="#tab-abs">Table 3</a>; hover for the losses behind each point.</figcaption>
+        <figcaption class="cap">Each point is one data budget at the protocol&rsquo;s best weight decay, on the 13.8M-parameter model. Zero is the early-stopping oracle <em>after it receives its own anneal</em>, the strongest baseline we could build. Computed from <a href="#tab-abs">Table 3</a>; hover for the losses behind each point.</figcaption>
       </div>
     </figure>
   </div>
@@ -106,7 +109,7 @@
     <p>If it does, the training objective by itself defines a good solution. We could train toward it for as long as we like and take a model whenever we need one, with no rule for when to stop.</p>
     <div class="callout plain">
       <span class="label">Scope</span>
-      <p>The data in this post are fixed: one dataset, repeated for many epochs. We remove the horizon and keep the distribution. Removing both would be continual learning proper, and a way to choose checkpoints without early stopping is a precondition for it. The <a class="tl" href="../continual-stream/">companion post</a> takes the next step and lets the data change.</p>
+      <p>The data in this post are fixed: one dataset, repeated for many epochs. We remove the horizon and keep the distribution. Removing both would be continual learning proper, and a way to choose checkpoints without early stopping is a precondition for it. The <a href="../continual-stream/">companion post</a> takes the next step and lets the data change.</p>
     </div>
 
     <h2 id="question"><span class="no">02</span>The question</h2>
@@ -148,51 +151,51 @@
           </defs>
           <g id="p3-all">
           <!-- panel frames -->
-          <g fill="#fff" stroke="#e2e7ef">
+          <g fill="#fff" stroke="#e6e5ec">
             <rect x="1" y="1" width="246" height="230" rx="14"/>
             <rect x="267" y="1" width="246" height="230" rx="14"/>
             <rect x="533" y="1" width="246" height="230" rx="14"/>
           </g>
-          <g font-size="14.5" font-weight="660" fill="#14171d">
+          <g font-size="14.5" font-weight="660" fill="#26262c">
             <text x="20" y="30">Constant, forever</text>
             <text x="286" y="30">Cosine to zero</text>
             <text x="552" y="30">Constant + short anneal</text>
           </g>
-          <g font-size="12.3" fill="#626d80">
+          <g font-size="12.3" fill="#6b6974">
             <text x="20" y="48">read the tail median L∞</text>
             <text x="286" y="48">read the final loss</text>
             <text x="552" y="48">read after a 10% decay</text>
           </g>
           <!-- axes -->
-          <g stroke="#c3cbd8" stroke-width="1" fill="none">
+          <g stroke="#cbcad4" stroke-width="1" fill="none">
             <path d="M24 70V168H226"/><path d="M290 70V168H492"/><path d="M556 70V168H758"/>
           </g>
-          <g font-size="10.5" fill="#8b95a7" font-family="JetBrains Mono, monospace">
+          <g font-size="11.5" fill="#a3a1ad">
             <text x="24" y="64">lr</text><text x="290" y="64">lr</text><text x="556" y="64">lr</text>
             <text x="226" y="187" text-anchor="end">step</text><text x="492" y="187" text-anchor="end">step</text><text x="758" y="187" text-anchor="end">step</text>
           </g>
           <!-- constant -->
-          <path d="M24 92H206" stroke="#0b9488" stroke-width="2.4" fill="none" stroke-linecap="round"/>
-          <path d="M206 92H224" stroke="#0b9488" stroke-width="2.4" fill="none" stroke-dasharray="2 5" stroke-linecap="round" marker-end="url(#ah)"/>
-          <path d="M150 85 157 92 150 99 143 92Z M186 85 193 92 186 99 179 92Z" fill="#fff" stroke="#0b9488" stroke-width="2"/>
-          <path d="M143 104v8h50v-8" fill="none" stroke="#0b9488" stroke-width="1.2"/>
-          <text x="168" y="126" font-size="11" fill="#0a6b62" text-anchor="middle">tail</text>
+          <path d="M24 92H206" stroke="#17998c" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+          <path d="M206 92H224" stroke="#17998c" stroke-width="2.4" fill="none" stroke-dasharray="2 5" stroke-linecap="round" marker-end="url(#ah)"/>
+          <path d="M150 85 157 92 150 99 143 92Z M186 85 193 92 186 99 179 92Z" fill="#fff" stroke="#17998c" stroke-width="2"/>
+          <path d="M143 104v8h50v-8" fill="none" stroke="#17998c" stroke-width="1.2"/>
+          <text x="168" y="126" font-size="11" fill="#0f766c" text-anchor="middle">tail</text>
           <!-- cosine -->
-          <path d="M290 92C360 92 392 168 474 168" stroke="#dd6b10" stroke-width="2.4" fill="none" stroke-linecap="round"/>
-          <path d="M474 161 481 168 474 175 467 168Z" fill="#fff" stroke="#dd6b10" stroke-width="2"/>
-          <path d="M474 70V160" stroke="#dd6b10" stroke-width="1" stroke-dasharray="3 4"/>
-          <text x="468" y="82" font-size="11" fill="#9a4700" text-anchor="end">T, fixed in advance</text>
+          <path d="M290 92C360 92 392 168 474 168" stroke="#ee9a12" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+          <path d="M474 161 481 168 474 175 467 168Z" fill="#fff" stroke="#ee9a12" stroke-width="2"/>
+          <path d="M474 70V160" stroke="#ee9a12" stroke-width="1" stroke-dasharray="3 4"/>
+          <text x="468" y="82" font-size="11" fill="#a86a00" text-anchor="end">T, fixed in advance</text>
           <!-- constant + anneal branches -->
-          <path d="M556 92H738" stroke="#1d5fd6" stroke-width="2.4" fill="none" stroke-linecap="round"/>
-          <path d="M738 92H756" stroke="#1d5fd6" stroke-width="2.4" fill="none" stroke-dasharray="2 5" stroke-linecap="round" marker-end="url(#ah)"/>
-          <g stroke="#1d5fd6" stroke-width="2" fill="none" stroke-linecap="round">
+          <path d="M556 92H738" stroke="#2a74ea" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+          <path d="M738 92H756" stroke="#2a74ea" stroke-width="2.4" fill="none" stroke-dasharray="2 5" stroke-linecap="round" marker-end="url(#ah)"/>
+          <g stroke="#2a74ea" stroke-width="2" fill="none" stroke-linecap="round">
             <path d="M628 92 640 168"/><path d="M676 92 691 168"/><path d="M722 92 740 168"/>
           </g>
-          <g fill="#fff" stroke="#1d5fd6" stroke-width="2">
+          <g fill="#fff" stroke="#2a74ea" stroke-width="2">
             <path d="M640 161 647 168 640 175 633 168Z"/><path d="M691 161 698 168 691 175 684 168Z"/><path d="M740 161 747 168 740 175 733 168Z"/>
           </g>
           <!-- footers -->
-          <g font-size="12" fill="#384050">
+          <g font-size="12" fill="#3b3b43">
             <text x="20" y="206">No stopping time. The limit is</text><text x="20" y="221">well defined and resumable.</text>
             <text x="286" y="206">The protocol of [1]. The horizon</text><text x="286" y="221">must be declared up front.</text>
             <text x="552" y="206">The trunk never ends. A branch</text><text x="552" y="221">can leave it at any time.</text>
@@ -255,7 +258,7 @@
 
     <figure class="fig-block" id="fig-3">
       <div id="c-constant"></div>
-      <figcaption><b>Figure 3.</b> The constant-rate verdict in one view: oracle loss minus the plateau \(L_\infty(\lambda^*)\) at each data budget, at the shared 29,280-step budget (from <a class="tl" href="#tab-abs">Table 3</a>). The plateau wins at 4M only, and both of its 2&times; neighbors lose: a narrow inverted U in \(D/N\).</figcaption>
+      <figcaption><b>Figure 3.</b> The constant-rate verdict in one view: oracle loss minus the plateau \(L_\infty(\lambda^*)\) at each data budget, at the shared 29,280-step budget (from <a href="#tab-abs">Table 3</a>). The plateau wins at 4M only, and both of its 2&times; neighbors lose: a narrow inverted U in \(D/N\).</figcaption>
     </figure>
 
     <details class="fold">
@@ -414,33 +417,33 @@
       <div class="schema" id="s-branch">
         <div class="schema-x">
         <svg viewBox="0 0 780 330" role="img" aria-label="Schematic: a constant-rate trunk with an anneal branch taken at step 18k or at step 29k; the decoded validation loss is 4.985 and 4.980 respectively, below both the oracle and the annealed oracle.">
-          <g font-family="JetBrains Mono, monospace" font-size="10.5" fill="#8b95a7">
+          <g font-size="11.5" fill="#a3a1ad">
             <text x="60" y="22">learning rate</text>
             <text x="60" y="142">validation loss</text>
             <text x="716" y="322" text-anchor="end">gradient step</text>
           </g>
           <!-- lr panel -->
-          <path d="M60 30V104H716" fill="none" stroke="#c3cbd8"/>
-          <path d="M60 52H690" stroke="#1d5fd6" stroke-width="2.4" stroke-linecap="round"/>
-          <path d="M690 52H712" stroke="#1d5fd6" stroke-width="2.4" stroke-dasharray="2 5" stroke-linecap="round"/>
-          <path id="s-lr" d="M399 52 433 104" stroke="#1d5fd6" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+          <path d="M60 30V104H716" fill="none" stroke="#cbcad4"/>
+          <path d="M60 52H690" stroke="#2a74ea" stroke-width="2.4" stroke-linecap="round"/>
+          <path d="M690 52H712" stroke="#2a74ea" stroke-width="2.4" stroke-dasharray="2 5" stroke-linecap="round"/>
+          <path id="s-lr" d="M399 52 433 104" stroke="#2a74ea" stroke-width="2.4" stroke-linecap="round" fill="none"/>
           <!-- loss panel -->
-          <path d="M60 150V300H716" fill="none" stroke="#c3cbd8"/>
-          <path d="M60 232H716" stroke="#14171d" stroke-width="1.3" stroke-dasharray="6 5"/>
-          <path d="M60 246H716" stroke="#14171d" stroke-width="1.3" stroke-dasharray="1.5 4" stroke-linecap="round"/>
-          <path d="M66 158C74 190 86 203 124 205H690" fill="none" stroke="#8b95a7" stroke-width="2.2" stroke-linecap="round"/>
-          <path d="M690 205H712" stroke="#8b95a7" stroke-width="2.2" stroke-dasharray="2 5" stroke-linecap="round"/>
-          <path id="s-loss" d="M399 205C410 206 418 262 433 262" fill="none" stroke="#1d5fd6" stroke-width="2.4" stroke-linecap="round"/>
-          <path id="s-mark" d="M433 254 441 262 433 270 425 262Z" fill="#fff" stroke="#1d5fd6" stroke-width="2.2"/>
-          <path id="s-drop" d="M399 52V205" stroke="#1d5fd6" stroke-width="1" stroke-dasharray="3 4" opacity=".55"/>
-          <g font-size="12.3" fill="#384050">
+          <path d="M60 150V300H716" fill="none" stroke="#cbcad4"/>
+          <path d="M60 232H716" stroke="#26262c" stroke-width="1.3" stroke-dasharray="6 5"/>
+          <path d="M60 246H716" stroke="#26262c" stroke-width="1.3" stroke-dasharray="1.5 4" stroke-linecap="round"/>
+          <path d="M66 158C74 190 86 203 124 205H690" fill="none" stroke="#a3a1ad" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M690 205H712" stroke="#a3a1ad" stroke-width="2.2" stroke-dasharray="2 5" stroke-linecap="round"/>
+          <path id="s-loss" d="M399 205C410 206 418 262 433 262" fill="none" stroke="#2a74ea" stroke-width="2.4" stroke-linecap="round"/>
+          <path id="s-mark" d="M433 254 441 262 433 270 425 262Z" fill="#fff" stroke="#2a74ea" stroke-width="2.2"/>
+          <path id="s-drop" d="M399 52V205" stroke="#2a74ea" stroke-width="1" stroke-dasharray="3 4" opacity=".55"/>
+          <g font-size="12.3" fill="#3b3b43">
             <text x="150" y="226">early-stopping oracle 5.229</text>
             <text x="150" y="261">oracle after its own anneal 5.110</text>
-            <text x="150" y="197" fill="#626d80">running loss of the trunk ≈ 5.45</text>
+            <text x="150" y="197" fill="#6b6974">running loss of the trunk ≈ 5.45</text>
           </g>
-          <text id="s-val" x="446" y="284" font-size="14.5" font-weight="680" fill="#0f3f9c">4.985</text>
-          <text id="s-step" x="399" y="120" font-size="12" fill="#0f3f9c" text-anchor="middle">branch at step 18k</text>
-          <g font-family="JetBrains Mono, monospace" font-size="10.5" fill="#8b95a7" text-anchor="middle">
+          <text id="s-val" x="446" y="284" font-size="14.5" font-weight="680" fill="#1a5fd0">4.985</text>
+          <text id="s-step" x="399" y="120" font-size="12" fill="#1a5fd0" text-anchor="middle">branch at step 18k</text>
+          <g font-size="11.5" fill="#a3a1ad" text-anchor="middle">
             <text x="60" y="315">0</text><text x="248" y="315">10k</text><text x="437" y="315">20k</text><text x="625" y="315">30k</text>
           </g>
         </svg>
@@ -469,7 +472,7 @@
 
     <figure class="fig-block" id="fig-10">
       <div id="c-scale"></div>
-      <figcaption><b>Figure 10.</b> Oracle loss minus the cosine endpoint at \(\lambda^*\), against tokens per parameter, for both models (<a class="tl" href="#tab-scale">Table 5</a>). On S1 the verdict holds from \(D/N=0.27\) up to 4.25, with gaps 1.4&ndash;1.7&times; larger than P0&rsquo;s at matched \(D/N\), and turns slightly negative at the full pool (4.5 epochs).</figcaption>
+      <figcaption><b>Figure 10.</b> Oracle loss minus the cosine endpoint at \(\lambda^*\), against tokens per parameter, for both models (<a href="#tab-scale">Table 5</a>). On S1 the verdict holds from \(D/N=0.27\) up to 4.25, with gaps 1.4&ndash;1.7&times; larger than P0&rsquo;s at matched \(D/N\), and turns slightly negative at the full pool (4.5 epochs).</figcaption>
     </figure>
 
     <div class="table-wrap wide" id="tab-scale">
@@ -528,7 +531,7 @@
     <p>where \(\pi_\lambda\) is the stationary distribution of constant-rate AdamW at weight decay \(\lambda\), and decode is a short anneal. The anneal experiments support this form on both models.</p>
     <div class="callout plain">
       <span class="label">Why we care</span>
-      <p>If any point of a stationary run can be decoded into a model that beats the best early-stopped one, then a training run never has to end. It can keep training at a stable rate, and a decoded branch can be released whenever one is needed. On a fixed dataset this already removes the stopping rule. Whether the same run can go on absorbing new data is the subject of the <a class="tl" href="../continual-stream/">companion post</a>, which follows a stream of pretraining and post-training data.</p>
+      <p>If any point of a stationary run can be decoded into a model that beats the best early-stopped one, then a training run never has to end. It can keep training at a stable rate, and a decoded branch can be released whenever one is needed. On a fixed dataset this already removes the stopping rule. Whether the same run can go on absorbing new data is the subject of the <a href="../continual-stream/">companion post</a>, which follows a stream of pretraining and post-training data.</p>
     </div>
 
     <h2 id="next"><span class="no">06</span>What comes next</h2>
@@ -538,7 +541,7 @@
 
     <div class="endmatter">
       <h2 id="ack">Acknowledgments</h2>
-      <p>This is joint work with <a class="tl" href="https://azanette.com/" target="_blank" rel="noopener">Prof. Andrea Zanette</a> at Carnegie Mellon University, who posed the question and advised the project throughout.</p>
+      <p>This is joint work with <a href="https://azanette.com/" target="_blank" rel="noopener">Prof. Andrea Zanette</a> at Carnegie Mellon University, who posed the question and advised the project throughout.</p>
 
       <h2 id="cite">Citation</h2>
       <p>If you find this useful, please cite it as:</p>
@@ -573,7 +576,7 @@
 <footer class="foot">
   <div class="wrap">
     <span>&copy; 2026 Zhiqi Liang &middot; San Diego, California</span>
-    <span><a href="../../../">Home</a> &middot; <a href="../../../#work">Research</a> &middot; <a href="#main">Back to top &uarr;</a></span>
+    <span><a href="../../../">Home</a> &middot; <a href="../../../#work">Papers</a> &middot; <a href="#main">Back to top &uarr;</a></span>
   </div>
 </footer>
 
@@ -584,9 +587,9 @@
 
 <script src="../../../assets/vendor/katex/katex.min.js" defer></script>
 <script src="../../../assets/vendor/katex/auto-render.min.js" defer></script>
-<script src="../../../assets/js/site.js" defer></script>
-<script src="../../../assets/js/charts.js" defer></script>
-<script src="../../../assets/js/article.js" defer></script>
-<script src="page.js" defer></script>
+<script src="../../../assets/js/site.js?v=2" defer></script>
+<script src="../../../assets/js/charts.js?v=2" defer></script>
+<script src="../../../assets/js/article.js?v=2" defer></script>
+<script src="page.js?v=2" defer></script>
 </body>
 </html>
