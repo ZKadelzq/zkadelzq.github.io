@@ -1,6 +1,6 @@
 /* Zhiqi Liang · personal site
    Shared by every page: the e-mail link, enlarged figures, BibTeX boxes with a copy button, long lists of authors.
-   No dependencies, no network requests. */
+   No dependencies. The only network request is the visit count at the end. */
 (function () {
   'use strict';
   var doc = document;
@@ -94,4 +94,25 @@
       btn.setAttribute('aria-expanded', rest.hidden ? 'false' : 'true');
     });
   });
+
+  /* ---------------------------------------------------------- visit count
+     One small request per page view: the page and the link that led here. No cookies. Only on the published site.
+     Opening any page once with ?me=1 leaves this browser out of the count, ?me=0 puts it back. */
+  var COUNT_AT = 'https://visits.zkadelzq.workers.dev';
+  function countVisit() {
+    var from = doc.referrer.indexOf(location.origin + '/') === 0 ? '' : doc.referrer;
+    fetch(COUNT_AT + '/v', {
+      method: 'POST', mode: 'no-cors', credentials: 'omit', keepalive: true,
+      body: JSON.stringify({ p: location.pathname, r: from })
+    }).catch(function () {});
+  }
+  try {
+    var me = /[?&]me=([01])(&|$)/.exec(location.search);
+    if (me && me[1] === '1') localStorage.setItem('me', '1');
+    if (me && me[1] === '0') localStorage.removeItem('me');
+    if (COUNT_AT && location.hostname === 'zkadelzq.github.io' && !localStorage.getItem('me')) {
+      if (doc.prerendering) doc.addEventListener('prerenderingchange', countVisit, { once: true });
+      else countVisit();
+    }
+  } catch (e) {}
 })();
