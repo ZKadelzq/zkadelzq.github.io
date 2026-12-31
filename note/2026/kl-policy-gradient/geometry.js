@@ -130,15 +130,16 @@
       cells[b] += 'M' + [x, y, z].map(function (q) { var s = spot(q); return f1(s[0]) + ' ' + f1(s[1]); }).join('L') + 'Z';
     };
     for (k = 0; k < N; k++) for (j = 0; j <= k; j++) { cell(P(k, j), P(k + 1, j), P(k + 1, j + 1)); if (j < k) cell(P(k, j), P(k, j + 1), P(k + 1, j + 1)); }
-    var shade = function (t) {
-      var a = [255, 252, 245], b = [255, 184, 52];
+    var shade = function (t, dark) {
+      var a = dark ? [33, 31, 32] : [255, 252, 245], b = dark ? [222, 155, 44] : [255, 184, 52];
       return 'rgb(' + a.map(function (v, q) { return Math.round(v + (b[q] - v) * Math.pow(t, 0.9)); }).join(',') + ')';
     };
-    cells.forEach(function (d, b) { var c = shade(b / (BINS - 1)); if (d) el('path', { d: d, fill: c, stroke: c, 'stroke-width': 0.6 }, left); });
+    var tone = function (e, t) { e.setAttribute('class', 'shade'); e.style.setProperty('--dark', shade(t, true)); };     // used by site.css on a dark page
+    cells.forEach(function (d, b) { var t = b / (BINS - 1), c = shade(t); if (d) tone(el('path', { d: d, fill: c, stroke: c, 'stroke-width': 0.6 }, left), t); });
     corners(left, true);
     var key = el('g', { transform: 'translate(292 60)' }, left);
     el('text', { x: 0, y: -12, 'class': 'g-sub' }, key, 'step that survives');
-    for (i = 0; i < BINS; i++) el('rect', { x: i * 3, y: 0, width: 3.4, height: 9, fill: shade(i / (BINS - 1)) }, key);
+    for (i = 0; i < BINS; i++) tone(el('rect', { x: i * 3, y: 0, width: 3.4, height: 9, fill: shade(i / (BINS - 1)), 'stroke-width': 0 }, key), i / (BINS - 1));
     el('rect', { x: 0, y: 0, width: BINS * 3, height: 9, fill: 'none', stroke: '#cfc3b6', 'stroke-width': 0.8 }, key);
     el('text', { x: 0, y: 23, 'class': 'g-sub' }, key, '0%');
     el('text', { x: BINS * 3, y: 23, 'text-anchor': 'end', 'class': 'g-sub' }, key, '48%');

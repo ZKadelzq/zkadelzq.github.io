@@ -22,6 +22,18 @@
   addEventListener('scroll', ground, { passive: true });
   addEventListener('resize', ground);
 
+  /* ------------------------------------ the drawings beside the papers have a dark version */
+  function drawings() {
+    var dark = doc.documentElement.getAttribute('data-theme') === 'dark';
+    $$('.thumb img').forEach(function (img) {
+      var src = img.getAttribute('src').replace('draw/dark/', 'draw/');
+      if (dark) src = src.replace('draw/', 'draw/dark/');
+      if (src !== img.getAttribute('src')) img.setAttribute('src', src);
+    });
+  }
+  drawings();
+  addEventListener('themechange', drawings);
+
   /* ---------------------------------------------------------- the portrait
      A card that turns over to the next photo. The next one looks out from behind it, faint and
      at a slight angle, so that a reader sees there is something to turn. Any number of photos:

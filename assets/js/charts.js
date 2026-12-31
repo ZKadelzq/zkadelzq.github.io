@@ -11,6 +11,9 @@
   var reduceMotion = (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) || /[?&]static\b/.test(location.search);
   var INK = '#26262c', INK2 = '#3b3b43', INK3 = '#6b6974', GRID = '#ebeaf0', AXIS = '#cbcad4';
 
+  // a colour set as a style: on a dark page the table in site.css has another one for it (colours set as attributes: article.css)
+  function tint(c) { return c && c.charAt(0) === '#' ? 'var(--f' + c.slice(1) + ', ' + c + ')' : c; }
+
   function svg(name, attrs, parent) {
     var n = document.createElementNS(NS, name);
     if (attrs) for (var k in attrs) if (attrs[k] !== null && attrs[k] !== undefined) n.setAttribute(k, attrs[k]);
@@ -124,7 +127,7 @@
       var lx = (atStart ? ax : (ax + bx) / 2) + (L.labelDx || 0), ly = (atStart ? ay : (ay + by) / 2) + (L.labelDy === undefined ? -7 : L.labelDy);
       var t = svg('text', { x: lx.toFixed(1), y: ly.toFixed(1), 'text-anchor': L.anchor || (atStart ? 'start' : 'middle'), class: 'c-note' }, g);
       t.textContent = L.label;
-      if (L.labelColor) t.style.fill = L.labelColor;
+      if (L.labelColor) t.style.fill = tint(L.labelColor);
     }
     return g;
   }
@@ -329,7 +332,7 @@
           'text-anchor': b.labelX === 'right' ? 'end' : 'start', class: 'c-band'
         }, root);
         t.textContent = b.label;
-        if (b.labelColor) t.style.fill = b.labelColor;
+        if (b.labelColor) t.style.fill = tint(b.labelColor);
       }
     });
 
@@ -392,7 +395,7 @@
           var left = r.labelSide === 'left';
           t = svg('text', { x: xx + (left ? -7 : 7), y: r.labelY === 'bottom' ? m.t + ph - 9 : m.t + 12, 'text-anchor': left ? 'end' : 'start', class: 'c-ref' }, root);
           String(r.label).split('\n').forEach(function (ln, k) { var ts = svg('tspan', { x: t.getAttribute('x'), dy: k ? 14 : 0 }, t); ts.textContent = ln; });
-          if (r.labelColor) t.style.fill = r.labelColor;
+          if (r.labelColor) t.style.fill = tint(r.labelColor);
         }
       }
     });
@@ -464,7 +467,7 @@
           mk = svg('path', { d: 'M' + px + ' ' + (yy + dir * 7) + 'L' + (px + 5.5) + ' ' + (yy - dir * 2) + 'L' + (px - 5.5) + ' ' + (yy - dir * 2) + 'Z', fill: s.color, stroke: '#fff', 'stroke-width': 1.5, 'stroke-linejoin': 'round' }, g);
           var ot = svg('text', { x: px + (p.overDx === undefined ? 9 : p.overDx), y: yy + (up ? 9 : -3), class: 'c-over', 'text-anchor': p.overAnchor || 'start' }, g);
           ot.textContent = self.yLabel(p.y, p);
-          ot.style.fill = s.ink || s.color;
+          ot.style.fill = tint(s.ink || s.color);
           overs.push(ot);
           py = yy;
         } else if (s.marker !== 'none') {
@@ -521,7 +524,7 @@
       ends.forEach(function (e) {
         var t = svg('text', { x: e.x + 12, y: e.y + 4, class: 'c-end' }, root);
         t.textContent = e.text;
-        t.style.fill = e.s.ink || e.s.color;
+        t.style.fill = tint(e.s.ink || e.s.color);
       });
     }
 
@@ -531,7 +534,7 @@
       var nx = sx(n.x) + (n.dx || 0), ny = sy(n.y) + (n.dy || 0);
       if (n.line) svg('path', { d: 'M' + sx(n.x) + ' ' + sy(n.y) + 'L' + (nx - (n.anchor === 'end' ? -4 : 4)) + ' ' + (ny - 4), stroke: AXIS, 'stroke-width': 1, fill: 'none' }, root);
       var t = svg('text', { x: nx, y: ny, 'text-anchor': n.anchor || 'start', class: 'c-note' + (n.strong ? ' strong' : '') }, root);
-      if (n.color) t.style.fill = n.color;
+      if (n.color) t.style.fill = tint(n.color);
       String(n.text).split('\n').forEach(function (ln, k) { var ts = svg('tspan', { x: nx, dy: k ? 14 : 0 }, t); ts.textContent = ln; });
     });
 
@@ -568,7 +571,7 @@
       }
       rows.forEach(function (r) {
         var row = html('div', 'tip-row' + (r[3] ? ' on' : ''), tip);
-        if (r[0]) { var sw = html('i', '', row); sw.style.background = r[0].color; }
+        if (r[0]) { var sw = html('i', '', row); sw.style.background = tint(r[0].color); }
         html('span', '', row, r[1]);
         html('b', '', row, r[2]);
       });

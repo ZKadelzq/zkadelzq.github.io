@@ -32,7 +32,10 @@
     var e = document.createElementNS(NS, n),
       k;
     for (k in a)
-      if (a[k] != null) e.setAttribute(k, a[k]);
+      if (a[k] != null) {
+        e.setAttribute(k, a[k]);
+        if ((k === 'fill' || k === 'stroke') && a[k][0] === '#') e.style[k] = 'var(--f' + a[k].slice(1) + ', ' + a[k] + ')'; // the dark palette in home.css defines these
+      }
     if (t != null) e.textContent = t;
     if (p) p.appendChild(e);
     return e;
@@ -405,7 +408,7 @@
       fill: C.gold
     }, g);
     txt(g, m ? 10 : 16, y1 + h1 / 2 + 4.5, m ? 'first crawls' : 'first block of web data', {
-      c: '#fff',
+      c: '#ffffff', // white in both palettes, unlike #fff
       s: fs,
       w: 500
     });
@@ -902,12 +905,14 @@
               return Math.round(a + (z - a) * Math.pow(s, .8));
             },
             col = q.nat ? '#eef5ff' : 'rgb(' + [mix(252, 255), mix(251, 224), mix(252, 214)].join(',') + ')';
-          el('path', {
+          var tone = el('path', {
+            'class': 'shade',
             d: bins[b],
             fill: col,
             stroke: col,
             'stroke-width': .6
           }, g);
+          tone.style.setProperty('--dark', q.nat ? '#1b2738' : 'rgb(' + [mix(27, 78), mix(26, 42), mix(31, 40)].join(',') + ')');
         });
         el('path', {
           d: 'M' + V.map(function (v) {

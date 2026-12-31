@@ -15,6 +15,33 @@
     if (a.hasAttribute('data-show')) a.textContent = addr;
   });
 
+  /* ---------------------------------------------------------- light or dark
+     The page follows the system until the reader chooses otherwise; choosing what the system has goes back to following it.
+     A line in the <head> of every page does the same before anything is drawn. */
+  var theme = $('.theme'), root = doc.documentElement, system = window.matchMedia('(prefers-color-scheme: dark)');
+  function chosen() { try { return localStorage.getItem('theme'); } catch (e) { return null; } }
+  function dress() {
+    var want = chosen(), dark = want ? want === 'dark' : system.matches, was = root.getAttribute('data-theme') === 'dark';
+    if (dark) root.setAttribute('data-theme', 'dark'); else root.removeAttribute('data-theme');
+    if (theme) {
+      theme.title = dark ? 'Switch to light' : 'Switch to dark';
+      theme.setAttribute('aria-label', theme.title);
+    }
+    if (dark !== was) window.dispatchEvent(new Event('themechange'));
+  }
+  dress();
+  if (theme) theme.addEventListener('click', function () {
+    var dark = root.getAttribute('data-theme') !== 'dark';
+    try {
+      if (dark === system.matches) localStorage.removeItem('theme');
+      else localStorage.setItem('theme', dark ? 'dark' : 'light');
+    } catch (e) {}
+    dress();
+  });
+  if (system.addEventListener) system.addEventListener('change', dress);
+  window.addEventListener('storage', dress);                           // chosen in another tab
+  window.addEventListener('pageshow', function (e) { if (e.persisted) dress(); });     // or on the page one comes back from
+
   /* ------------------------------------------------------- enlarged figure
      Anything with data-full opens that picture, with data-cap or else the caption of its figure below it. */
   var lb = $('#lb');

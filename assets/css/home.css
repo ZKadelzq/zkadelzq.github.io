@@ -26,7 +26,7 @@ html:not(.no-js) .bar:not(.past) .brand span { opacity: 0; transform: translateX
 }
 .hero .wrap { position: relative; height: 100%; display: flex; align-items: flex-end; justify-content: space-between; gap: 40px; padding-bottom: 26px; pointer-events: none; }
 .hero h1 { margin-left: -.035em; font-size: clamp(64px, 8.7vw, 126px); line-height: .96; font-weight: 260; letter-spacing: -.045em; }
-.legend { margin-bottom: 6px; font: 400 13.5px/1.6 var(--sans); color: var(--mute); text-align: right; text-shadow: 0 0 3px #fff, 0 0 5px #fff, 0 0 8px #fff, 0 0 12px #fff; }
+.legend { margin-bottom: 6px; font: 400 13.5px/1.6 var(--sans); color: var(--mute); text-align: right; text-shadow: 0 0 3px var(--bg), 0 0 5px var(--bg), 0 0 8px var(--bg), 0 0 12px var(--bg); }
 .legend i { margin-left: 14px; font-style: normal; color: var(--ink); white-space: nowrap; }
 .legend i::before { content: ""; display: inline-block; width: 20px; height: 3px; margin-right: 7px; border-radius: 2px; background: var(--c); vertical-align: .22em; }
 
@@ -43,7 +43,7 @@ html:not(.no-js) .bar:not(.past) .brand span { opacity: 0; transform: translateX
 .deck span { position: absolute; inset: 0; }
 .deck img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 6px; opacity: 0; }
 .deck img.on, .deck:not(.js) img:first-child { opacity: 1; }
-.turn { border-radius: 6px; box-shadow: 0 0 0 4px #fff; }
+.turn { border-radius: 6px; box-shadow: 0 0 0 4px var(--bg); }
 .peek { opacity: .5; transform-origin: 0 100%; transform: translate3d(3px, -4px, -200px) rotate(4deg); transition: transform .7s cubic-bezier(.2, .8, .2, 1), opacity .5s; }
 .deck:hover .peek { opacity: .75; transform: translate3d(7px, -4px, -200px) rotate(5.6deg); }
 .deck.turning .peek { transform: translate3d(0, 0, -200px); transition-duration: .42s; }
@@ -148,8 +148,8 @@ html:not(.no-js) .bar:not(.past) .brand span { opacity: 0; transform: translateX
   .rail ol::before { left: auto; right: 3px; }
   .rail ol i { left: auto; right: 0; }
   .rail li { position: relative; display: flex; justify-content: flex-end; }
-  .rail li::after { content: ""; position: absolute; right: 2px; top: 50%; width: 3px; height: 3px; margin-top: -1.5px; border-radius: 50%; background: #c9c7d2; }
-  .rail:hover, .rail:focus-within { background: #fff; box-shadow: 0 0 0 1px var(--line), 0 10px 34px rgba(38, 38, 44, .1); }
+  .rail li::after { content: ""; position: absolute; right: 2px; top: 50%; width: 3px; height: 3px; margin-top: -1.5px; border-radius: 50%; background: var(--soft); opacity: .6; }
+  .rail:hover, .rail:focus-within { background: var(--bg); box-shadow: 0 0 0 1px var(--line), 0 10px 34px rgba(38, 38, 44, .1); }
   .rail:hover a, .rail:focus-within a, .rail:hover button, .rail:focus-within button { width: auto; opacity: 1; }
   .rail:hover button, .rail:focus-within button { display: block; margin-left: auto; }
 }
@@ -176,6 +176,14 @@ html:not(.no-js) .bar:not(.past) .brand span { opacity: 0; transform: translateX
 .foot { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 13px; margin-top: 96px; padding: 0 0 40px; border: 0; }
 .foot .mk { height: 26px; color: var(--ink); }
 .foot span:last-child { margin-left: auto; }
+
+/* ---------------------------------------------------------------- dark
+   The palette is in site.css. The drawings beside the papers have their own files in img/draw/dark. */
+@media screen {
+  [data-theme="dark"] .legend i:nth-of-type(2) { --c: #4f93fb !important; }
+  [data-theme="dark"] .zoom { padding: 14px; border-radius: 8px; background: #e9e8ee; }     /* published figures keep their colours, on soft paper */
+  [data-theme="dark"] .zoom img { mix-blend-mode: multiply; }
+}
 
 /* --------------------------------------------------- without JavaScript */
 .no-js .hero { cursor: default; }
@@ -237,6 +245,7 @@ html:not(.no-js) .bar:not(.past) .brand span { opacity: 0; transform: translateX
   .legend i::before { width: 14px; margin-right: 5px; }
 }
 @media print {
+  [data-theme="dark"] .thumb img { filter: invert(1) hue-rotate(180deg); }
   .rail, .all, .filter, .peek, .legend, [data-bib], .hero canvas, .row summary::after { display: none !important; }
   .bar { margin-bottom: 0; }
   .hero { height: auto; }

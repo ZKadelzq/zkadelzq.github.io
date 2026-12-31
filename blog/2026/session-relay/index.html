@@ -16,9 +16,12 @@
 <link rel="apple-touch-icon" href="../../../assets/img/icon-touch.png?v=2">
 <link rel="preload" href="../../../assets/fonts/SourceSerif4-var-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../../../assets/fonts/LibreFranklin-var-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../../assets/css/site.css?v=2">
-<link rel="stylesheet" href="../../../assets/css/article.css?v=3">
-<script>document.documentElement.classList.remove('no-js');</script>
+<link rel="stylesheet" href="../../../assets/css/site.css?v=4">
+<link rel="stylesheet" href="../../../assets/css/article.css?v=4">
+<script>
+document.documentElement.classList.remove('no-js');
+try { (function (t) { if (t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.setAttribute('data-theme', 'dark'); })(localStorage.getItem('theme')); } catch (e) {}
+</script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -38,6 +41,7 @@
       <a href="../../../#honors">Honors</a>
       <a href="../../../#beyond">Beyond</a>
     </nav>
+    <button class="theme" type="button" aria-label="Switch to dark"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 1.2a6.8 6.8 0 0 1 0 13.6z" fill="currentColor"/></svg></button>
   </div>
 </header>
 
@@ -450,7 +454,7 @@
 
     <figure class="fig-block" id="fig-5">
       <div class="fig-title">Models hand off when they run out of room</div>
-      <div class="fig-sub">Where handoffs fall within the session budget, EdgeBench. The dark band holds the share of handoffs given on the right.</div>
+      <div class="fig-sub">Where handoffs fall within the session budget, EdgeBench. The solid band holds the share of handoffs given on the right.</div>
       <div class="zones">
         <span class="z-name">Qwen3.8-27B</span>
         <span class="z-track"><span class="z-zone" style="--l:82%;--w:18%"></span></span>
@@ -463,7 +467,7 @@
         <span class="z-val">15 of 15<small>at 90&ndash;100% of the budget</small></span>
         <span class="z-axis"><span>session starts</span><span>half the budget</span><span>budget runs out</span></span>
       </div>
-      <figcaption><b>Figure 5.</b> A person ends a session when a piece of work is done, wherever that falls. The models end theirs at the wall: 157 of 161 handoffs by Qwen3.8-27B and all 15 by gpt-6.1-sol came in the last stretch of the budget. Only gpt-6-luna handed off earlier with any regularity (15 of 57, the lighter band), each time right after a measured gain.</figcaption>
+      <figcaption><b>Figure 5.</b> A person ends a session when a piece of work is done, wherever that falls. The models end theirs at the wall: 157 of 161 handoffs by Qwen3.8-27B and all 15 by gpt-6.1-sol came in the last stretch of the budget. Only gpt-6-luna handed off earlier with any regularity (15 of 57, the fainter band), each time right after a measured gain.</figcaption>
     </figure>
 
     <div class="table-wrap wide" id="tab-models">
@@ -577,8 +581,8 @@
   <figure><img id="lbImg" alt=""><figcaption id="lbCap"></figcaption></figure>
 </div>
 
-<script src="../../../assets/js/site.js?v=3" defer></script>
-<script src="../../../assets/js/charts.js?v=2" defer></script>
+<script src="../../../assets/js/site.js?v=5" defer></script>
+<script src="../../../assets/js/charts.js?v=3" defer></script>
 <script src="../../../assets/js/article.js?v=2" defer></script>
 <script src="page.js?v=2" defer></script>
 </body>

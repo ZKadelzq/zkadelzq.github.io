@@ -12,7 +12,14 @@
     raf = 0,
     D;
   var COL = ['#ffae1a', '#2a74ea', '#f4573a'];
-  var SKY = [[0, '#4d97f5'], [.35, '#8fc0fb'], [1, '#cfe3fb']]; // colour of an iso-line by height, 0 = the basin
+  // the ground, the ink, and the colour of an iso-line by height (0 = the basin), in light and dark
+  var LIGHT = { bg: '#fff', halo: 'rgba(255,255,255,.92)', ink: '#26262c', sky: [[0, '#4d97f5'], [.35, '#8fc0fb'], [1, '#cfe3fb']] },
+    DARK = { bg: '#17171b', halo: 'rgba(23,23,27,.9)', ink: '#eeedf3', sky: [[0, '#3f74bd'], [.35, '#2d4f82'], [1, '#202f48']], blue: '#4f93fb' },
+    look = LIGHT;
+
+  function pick() {
+    look = document.documentElement.getAttribute('data-theme') === 'dark' ? DARK : LIGHT;
+  }
   function bump(x, y, a, b, s, t, r) {
     var C = Math.cos(r || 0),
       Z = Math.sin(r || 0),
@@ -166,7 +173,7 @@
       });
       b.lineWidth = k % 5 ? 1 : 1.5;
       b.globalAlpha = k % 5 ? .8 : 1;
-      b.strokeStyle = ramp(SKY, (k - 1) / (n - 2));
+      b.strokeStyle = ramp(look.sky, (k - 1) / (n - 2));
       b.stroke();
     }
   }
@@ -244,6 +251,7 @@
   }
 
   function trace(r, T, w, halo) {
+    var ink = r.c === COL[1] && look.blue || r.c;
     var n = Math.min(r.p.length - 1, T),
       i = Math.floor(n),
       u = n - i,
@@ -262,11 +270,11 @@
       g.lineTo(z[0], z[1]);
     }
     if (halo) {
-      g.strokeStyle = 'rgba(255,255,255,.92)';
+      g.strokeStyle = look.halo;
       g.lineWidth = w + 4.5;
       g.stroke();
     }
-    g.strokeStyle = r.c;
+    g.strokeStyle = ink;
     g.lineWidth = w;
     g.stroke();
     if (r.dots)
@@ -274,18 +282,18 @@
         var d = px(r.p[k]);
         g.beginPath();
         g.arc(d[0], d[1], w * 1.35, 0, 7);
-        g.fillStyle = '#fff';
+        g.fillStyle = look.bg;
         g.fill();
         g.lineWidth = w * .8;
         g.stroke();
       }
     g.beginPath();
     g.arc(z[0], z[1], w * 2.6, 0, 7);
-    g.fillStyle = '#fff';
+    g.fillStyle = look.bg;
     g.fill();
     g.beginPath();
     g.arc(z[0], z[1], w * 1.95, 0, 7);
-    g.fillStyle = r.c;
+    g.fillStyle = ink;
     g.fill();
     return live;
   }
@@ -308,10 +316,10 @@
       var z = px(s.p);
       g.beginPath();
       g.arc(z[0], z[1], s.age ? 4 : 6, 0, 7);
-      g.fillStyle = '#fff';
+      g.fillStyle = look.bg;
       g.fill();
       g.lineWidth = 2.2;
-      g.strokeStyle = '#26262c';
+      g.strokeStyle = look.ink;
       g.stroke();
     });
     g.globalAlpha = 1;
@@ -321,8 +329,14 @@
   function tick() {
     if (draw(performance.now())) raf = requestAnimationFrame(tick);
   }
+  pick();
   size();
   start([-1.02, 1.10]);
+  addEventListener('themechange', function () {
+    pick();
+    size();
+    draw(still ? 1e9 : performance.now());
+  });
   var rz, lw = W;
   addEventListener('resize', function () {
     clearTimeout(rz);

@@ -149,10 +149,10 @@ details.fold .fig:first-child, details.fold .table-wrap:first-child { margin-top
 .fig-sub { margin-top: 2px; color: var(--mute); font: 400 14.5px/1.5 var(--sans); }
 .fig-title + .frame, .fig-sub + .frame, .fig-title + .chart, .fig-sub + .chart, .fig-title + .schema, .fig-sub + .schema { margin-top: 12px; }
 .frame {
-  display: block; width: 100%; padding: 0; border: 1px solid var(--line); background: #fff; overflow: hidden; cursor: zoom-in;
+  display: block; width: 100%; padding: 0; border: 1px solid var(--line); background: var(--bg); overflow: hidden; cursor: zoom-in;
   border-radius: 6px; transition: border-color .2s;
 }
-.frame:hover { border-color: #cbcad4; }
+.frame:hover { border-color: var(--soft); }
 .frame img { display: block; width: 100%; height: auto; }
 .frame.pad img { padding: 10px; }
 .fig-block figcaption, .cap { margin-top: 11px; font: 400 14px/1.56 var(--sans); color: var(--mute); }
@@ -200,13 +200,13 @@ details.fold .fig:first-child, details.fold .table-wrap:first-child { margin-top
 .c-tick.sub { font-size: 11px; fill: var(--soft); }
 .c-axis { font-size: 12.5px; fill: var(--mute); font-weight: 520; }
 .c-ref, .c-band { font-size: 12px; fill: var(--text); font-weight: 560; }
-.c-note { font-size: 12.3px; fill: var(--mute); paint-order: stroke; stroke: #fff; stroke-width: 3.5px; stroke-linejoin: round; }
+.c-note { font-size: 12.3px; fill: var(--mute); paint-order: stroke; stroke: var(--bg); stroke-width: 3.5px; stroke-linejoin: round; }
 .hero-card .c-note, .hero-card .c-label, .hero-card .c-over { stroke: var(--panel); }
 .c-note.strong { fill: var(--ink); font-weight: 620; }
-.c-label { font-size: 12.3px; fill: var(--text); font-weight: 540; paint-order: stroke; stroke: #fff; stroke-width: 3.5px; stroke-linejoin: round; }
+.c-label { font-size: 12.3px; fill: var(--text); font-weight: 540; paint-order: stroke; stroke: var(--bg); stroke-width: 3.5px; stroke-linejoin: round; }
 .c-label.strong { fill: var(--ink); font-weight: 680; }
 .c-end { font-size: 12.8px; font-weight: 640; }
-.c-over { font-size: 11.5px; font-weight: 640; font-variant-numeric: tabular-nums; paint-order: stroke; stroke: #fff; stroke-width: 3px; }
+.c-over { font-size: 11.5px; font-weight: 640; font-variant-numeric: tabular-nums; paint-order: stroke; stroke: var(--bg); stroke-width: 3px; }
 .c-series { transition: opacity .18s; }
 .chart-tip {
   position: absolute; left: 0; top: 0; z-index: 5; min-width: 150px; max-width: 280px; padding: 9px 12px 10px; border-radius: 10px; pointer-events: none;
@@ -378,7 +378,7 @@ table.data.cmp td:first-child, table.data.cmp th:first-child { width: 22%; }
 .schema.rl.anim .on .used, .schema.rl.anim .used.on { transform: scaleX(1); }
 .schema.rl.notrans [data-t], .schema.rl.notrans .used { transition: none !important; }
 .schema-ctl .replay {
-  border: 1px solid var(--line); background: #fff; padding: 5px 14px; border-radius: 999px; font-size: 13.4px; font-weight: 560; color: var(--text);
+  border: 1px solid var(--line); background: var(--bg); padding: 5px 14px; border-radius: 999px; font-size: 13.4px; font-weight: 560; color: var(--text);
   transition: border-color .15s, color .15s;
 }
 .schema-ctl .replay:hover { border-color: var(--blue-2); color: var(--blue-d); }
@@ -461,7 +461,7 @@ details.fold + details.fold { border-top: 0; }
 .mech .m-grid line { stroke: #e3e8f0; stroke-width: 1; }
 .mech .m-curve { fill: none; stroke: var(--blue); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .mech .m-playhead { stroke: var(--ink); stroke-width: 1.2; stroke-dasharray: 3 3; }
-.mech .m-dot { fill: var(--ink); stroke: #fff; stroke-width: 2; }
+.mech .m-dot { fill: var(--ink); stroke: var(--bg); stroke-width: 2; }
 .mech .m-ticks text { font-size: 11px; fill: var(--mute); }
 .mech .schema-ctl { margin-top: 12px; padding: 0 14px; }
 .mech .m-narrow { display: none; }
@@ -529,7 +529,7 @@ details.fold + details.fold { border-top: 0; }
 }
 .ball-tag::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--blue); }
 .ball.bad .ball-tag { color: var(--amber-d); }
-.ball.bad .ball-tag::before { background: #fff; box-shadow: inset 0 0 0 2px var(--amber); }
+.ball.bad .ball-tag::before { background: var(--bg); box-shadow: inset 0 0 0 2px var(--amber); }
 .schema-ctl.top { margin-top: 0; }
 .schema-ctl button:not(.seg button) {
   font: 500 14.5px/1.5 var(--sans); color: var(--blue-d); background: none; border: 0; border-radius: 0; box-shadow: none; padding: 0;
@@ -560,8 +560,8 @@ table.data.hcmap tr.cut th, table.data.hcmap tr.cut td { border-top: 2px solid #
 .hc[aria-pressed="true"] { border-color: #9cc4f8; background: var(--blue-3); }
 .hc i, .hc-key i { display: block; box-sizing: border-box; width: 15px; height: 15px; border-radius: 50%; }
 i.ok { background: var(--blue); }
-i.no { border: 2.4px solid var(--amber); background: #fff; }
-i.half { border: 2.4px solid var(--blue); background: linear-gradient(90deg, var(--blue) 50%, #fff 50%); }
+i.no { border: 2.4px solid var(--amber); background: var(--bg); }
+i.half { border: 2.4px solid var(--blue); background: linear-gradient(90deg, var(--blue) 50%, var(--bg) 50%); }
 /* narrow screens only: the names of the columns, and the key of the whitening figure */
 .hc-names, .geo-key { display: none; }
 .prose .hc-names { margin: 12px 0 0; padding: 0; list-style: none; font-size: 13.4px; line-height: 1.5; color: var(--mute); font-family: var(--sans); }
@@ -609,4 +609,117 @@ i.half { border: 2.4px solid var(--blue); background: linear-gradient(90deg, var
   .balls { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .g-ball, .hc i, .hc-key i, .ball-tag::before, .hc-say, .hc[aria-pressed="true"] { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   table.data.hcmap { min-width: 0; }
+}
+
+/* ---------------------------------------------------------------- dark
+   The palette and the table of figure colours are in site.css. The colours written into the drawings are replaced
+   here, without any weight, so that a class still wins over them as it does in light. */
+@media screen {
+  :where([data-theme="dark"] svg [fill="#26262c"]) { fill: var(--f26262c); }
+  :where([data-theme="dark"] svg [fill="#3b3b43"]) { fill: var(--f3b3b43); }
+  :where([data-theme="dark"] svg [fill="#34343c"]) { fill: var(--f34343c); }
+  :where([data-theme="dark"] svg [fill="#6b6974"]) { fill: var(--f6b6974); }
+  :where([data-theme="dark"] svg [fill="#a3a1ad"]) { fill: var(--fa3a1ad); }
+  :where([data-theme="dark"] svg [fill="#cbcad4"]) { fill: var(--fcbcad4); }
+  :where([data-theme="dark"] svg [fill="#ebeaf0"]) { fill: var(--febeaf0); }
+  :where([data-theme="dark"] svg [fill="#e6e5ec"]) { fill: var(--fe6e5ec); }
+  :where([data-theme="dark"] svg [fill="#d9e0ea"]) { fill: var(--fd9e0ea); }
+  :where([data-theme="dark"] svg [fill="#fff"]) { fill: var(--ffff); }
+  :where([data-theme="dark"] svg [fill="#2a74ea"]) { fill: var(--f2a74ea); }
+  :where([data-theme="dark"] svg [fill="#1a5fd0"]) { fill: var(--f1a5fd0); }
+  :where([data-theme="dark"] svg [fill="#bcd8fd"]) { fill: var(--fbcd8fd); }
+  :where([data-theme="dark"] svg [fill="#deebff"]) { fill: var(--fdeebff); }
+  :where([data-theme="dark"] svg [fill="#eaf3ff"]) { fill: var(--feaf3ff); }
+  :where([data-theme="dark"] svg [fill="#8fbaf5"]) { fill: var(--f8fbaf5); }
+  :where([data-theme="dark"] svg [fill="#d5dfef"]) { fill: var(--fd5dfef); }
+  :where([data-theme="dark"] svg [fill="#cfc3b6"]) { fill: var(--fcfc3b6); }
+  :where([data-theme="dark"] svg [fill="#ee9a12"]) { fill: var(--fee9a12); }
+  :where([data-theme="dark"] svg [fill="#f0b03f"]) { fill: var(--ff0b03f); }
+  :where([data-theme="dark"] svg [fill="#ffedc4"]) { fill: var(--fffedc4); }
+  :where([data-theme="dark"] svg [fill="#8a5800"]) { fill: var(--f8a5800); }
+  :where([data-theme="dark"] svg [fill="#a86a00"]) { fill: var(--fa86a00); }
+  :where([data-theme="dark"] svg [fill="#fff8e8"]) { fill: var(--ffff8e8); }
+  :where([data-theme="dark"] svg [fill="#ffe6b0"]) { fill: var(--fffe6b0); }
+  :where([data-theme="dark"] svg [fill="#f9c48d"]) { fill: var(--ff9c48d); }
+  :where([data-theme="dark"] svg [fill="#f3f5f9"]) { fill: var(--ff3f5f9); }
+  :where([data-theme="dark"] svg [fill="#17998c"]) { fill: var(--f17998c); }
+  :where([data-theme="dark"] svg [fill="#0f766c"]) { fill: var(--f0f766c); }
+  :where([data-theme="dark"] svg [fill="#cfeeea"]) { fill: var(--fcfeeea); }
+  :where([data-theme="dark"] svg [fill="#7a5be2"]) { fill: var(--f7a5be2); }
+  :where([data-theme="dark"] svg [fill="#5c3fc4"]) { fill: var(--f5c3fc4); }
+  :where([data-theme="dark"] svg [fill="#f4573a"]) { fill: var(--ff4573a); }
+  :where([data-theme="dark"] svg [fill="#c43d24"]) { fill: var(--fc43d24); }
+  :where([data-theme="dark"] svg [fill="#d9960f"]) { fill: var(--fd9960f); }
+  :where([data-theme="dark"] svg [fill="#a9cbf8"]) { fill: var(--fa9cbf8); }
+  :where([data-theme="dark"] svg [fill="#6fa3f3"]) { fill: var(--f6fa3f3); }
+  :where([data-theme="dark"] svg [fill="#17479e"]) { fill: var(--f17479e); }
+  :where([data-theme="dark"] svg [stroke="#26262c"]) { stroke: var(--f26262c); }
+  :where([data-theme="dark"] svg [stroke="#3b3b43"]) { stroke: var(--f3b3b43); }
+  :where([data-theme="dark"] svg [stroke="#34343c"]) { stroke: var(--f34343c); }
+  :where([data-theme="dark"] svg [stroke="#6b6974"]) { stroke: var(--f6b6974); }
+  :where([data-theme="dark"] svg [stroke="#a3a1ad"]) { stroke: var(--fa3a1ad); }
+  :where([data-theme="dark"] svg [stroke="#cbcad4"]) { stroke: var(--fcbcad4); }
+  :where([data-theme="dark"] svg [stroke="#ebeaf0"]) { stroke: var(--febeaf0); }
+  :where([data-theme="dark"] svg [stroke="#e6e5ec"]) { stroke: var(--fe6e5ec); }
+  :where([data-theme="dark"] svg [stroke="#d9e0ea"]) { stroke: var(--fd9e0ea); }
+  :where([data-theme="dark"] svg [stroke="#fff"]) { stroke: var(--ffff); }
+  :where([data-theme="dark"] svg [stroke="#2a74ea"]) { stroke: var(--f2a74ea); }
+  :where([data-theme="dark"] svg [stroke="#1a5fd0"]) { stroke: var(--f1a5fd0); }
+  :where([data-theme="dark"] svg [stroke="#bcd8fd"]) { stroke: var(--fbcd8fd); }
+  :where([data-theme="dark"] svg [stroke="#deebff"]) { stroke: var(--fdeebff); }
+  :where([data-theme="dark"] svg [stroke="#eaf3ff"]) { stroke: var(--feaf3ff); }
+  :where([data-theme="dark"] svg [stroke="#8fbaf5"]) { stroke: var(--f8fbaf5); }
+  :where([data-theme="dark"] svg [stroke="#d5dfef"]) { stroke: var(--fd5dfef); }
+  :where([data-theme="dark"] svg [stroke="#cfc3b6"]) { stroke: var(--fcfc3b6); }
+  :where([data-theme="dark"] svg [stroke="#ee9a12"]) { stroke: var(--fee9a12); }
+  :where([data-theme="dark"] svg [stroke="#f0b03f"]) { stroke: var(--ff0b03f); }
+  :where([data-theme="dark"] svg [stroke="#ffedc4"]) { stroke: var(--fffedc4); }
+  :where([data-theme="dark"] svg [stroke="#8a5800"]) { stroke: var(--f8a5800); }
+  :where([data-theme="dark"] svg [stroke="#a86a00"]) { stroke: var(--fa86a00); }
+  :where([data-theme="dark"] svg [stroke="#fff8e8"]) { stroke: var(--ffff8e8); }
+  :where([data-theme="dark"] svg [stroke="#ffe6b0"]) { stroke: var(--fffe6b0); }
+  :where([data-theme="dark"] svg [stroke="#f9c48d"]) { stroke: var(--ff9c48d); }
+  :where([data-theme="dark"] svg [stroke="#f3f5f9"]) { stroke: var(--ff3f5f9); }
+  :where([data-theme="dark"] svg [stroke="#17998c"]) { stroke: var(--f17998c); }
+  :where([data-theme="dark"] svg [stroke="#0f766c"]) { stroke: var(--f0f766c); }
+  :where([data-theme="dark"] svg [stroke="#cfeeea"]) { stroke: var(--fcfeeea); }
+  :where([data-theme="dark"] svg [stroke="#7a5be2"]) { stroke: var(--f7a5be2); }
+  :where([data-theme="dark"] svg [stroke="#5c3fc4"]) { stroke: var(--f5c3fc4); }
+  :where([data-theme="dark"] svg [stroke="#f4573a"]) { stroke: var(--ff4573a); }
+  :where([data-theme="dark"] svg [stroke="#c43d24"]) { stroke: var(--fc43d24); }
+  :where([data-theme="dark"] svg [stroke="#d9960f"]) { stroke: var(--fd9960f); }
+  :where([data-theme="dark"] svg [stroke="#a9cbf8"]) { stroke: var(--fa9cbf8); }
+  :where([data-theme="dark"] svg [stroke="#6fa3f3"]) { stroke: var(--f6fa3f3); }
+  :where([data-theme="dark"] svg [stroke="#17479e"]) { stroke: var(--f17479e); }
+  [data-theme="dark"] [style*="--c:#2a74ea"] { --c: var(--f2a74ea) !important; }
+  [data-theme="dark"] [style*="--c:#ee9a12"] { --c: var(--fee9a12) !important; }
+  [data-theme="dark"] [style*="--c:#17998c"] { --c: var(--f17998c) !important; }
+  [data-theme="dark"] [style*="--c:#a3a1ad"] { --c: var(--fa3a1ad) !important; }
+  [data-theme="dark"] [style*="--c:#34343c"] { --c: var(--f34343c) !important; }
+
+  [data-theme="dark"] .frame { border-color: transparent; background: #e9e8ee; }     /* plotted figures keep their colours, on soft paper */
+  [data-theme="dark"] .frame img { mix-blend-mode: multiply; }
+  [data-theme="dark"] .chart-key:hover { background: rgba(255, 255, 255, .06); }
+  [data-theme="dark"] .chart-tip { background: rgba(54, 53, 63, .97); box-shadow: 0 10px 28px rgba(0, 0, 0, .5); }
+  [data-theme="dark"] table.data tr.hl td, [data-theme="dark"] table.data tr.hl th { background: #2a241a; }
+  [data-theme="dark"] table.data td.pos { color: #4fcabc; }
+  [data-theme="dark"] table.data.hcmap tr.cut th, [data-theme="dark"] table.data.hcmap tr.cut td { border-top-color: #4a5872; }
+  [data-theme="dark"] .hc[aria-pressed="true"] { border-color: var(--blue-2); }
+
+  [data-theme="dark"] .mech .m-track { fill: #2a2a33; }
+  [data-theme="dark"] .mech .m-mass { fill: #e3e2ea; }
+  [data-theme="dark"] .mech .m-zero { stroke: #74727f; }
+  [data-theme="dark"] .mech .m-plot { fill: var(--panel); }
+  [data-theme="dark"] .mech .m-grid line { stroke: var(--line); }
+
+  [data-theme="dark"] .g-tri { stroke: #5a5966; }
+  [data-theme="dark"] .g-ray { stroke: #35343f; }
+  [data-theme="dark"] .g-circle { stroke: #4a6b9c; }
+  [data-theme="dark"] .g-ball { fill: #1f3150; stroke: #5a8ee0; }
+  [data-theme="dark"] .ball.bad .g-ball { fill: #3a2f18; stroke: #d79a3a; }
+  [data-theme="dark"] .g-paper { fill: #1c1c22; }
+  [data-theme="dark"] .g-grid { stroke: #2d2d37; }
+  [data-theme="dark"] .g-level { stroke: #45689c; }
+  [data-theme="dark"] .g-level.in { fill: rgba(90, 151, 246, .1); }
+  [data-theme="dark"] .g-box { fill: rgba(238, 237, 243, .12); stroke: #e3e2ea; }
 }

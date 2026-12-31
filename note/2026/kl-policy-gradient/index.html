@@ -17,9 +17,12 @@
 <link rel="preload" href="../../../assets/fonts/SourceSerif4-var-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../../../assets/fonts/LibreFranklin-var-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../../../assets/vendor/katex/katex.min.css">
-<link rel="stylesheet" href="../../../assets/css/site.css?v=2">
-<link rel="stylesheet" href="../../../assets/css/article.css?v=3">
-<script>document.documentElement.classList.remove('no-js');</script>
+<link rel="stylesheet" href="../../../assets/css/site.css?v=4">
+<link rel="stylesheet" href="../../../assets/css/article.css?v=4">
+<script>
+document.documentElement.classList.remove('no-js');
+try { (function (t) { if (t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.setAttribute('data-theme', 'dark'); })(localStorage.getItem('theme')); } catch (e) {}
+</script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -39,6 +42,7 @@
       <a href="../../../#honors">Honors</a>
       <a href="../../../#beyond">Beyond</a>
     </nav>
+    <button class="theme" type="button" aria-label="Switch to dark"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 1.2a6.8 6.8 0 0 1 0 13.6z" fill="currentColor"/></svg></button>
   </div>
 </header>
 
@@ -168,7 +172,7 @@
 
     <figure class="fig-block" id="fig-score">
       <div class="fig-title">Figure 1 &middot; The covariance is the spread of the scores</div>
-      <div class="fig-sub">Three arms at <span class="nw">\(U=I\).</span> The arrow from the average feature (white dot) to an arm is that arm&rsquo;s score, drawn as thick as the arm&rsquo;s probability. The ellipse is one standard deviation of the scores.</div>
+      <div class="fig-sub">Three arms at <span class="nw">\(U=I\).</span> The arrow from the average feature (open dot) to an arm is that arm&rsquo;s score, drawn as thick as the arm&rsquo;s probability. The ellipse is one standard deviation of the scores.</div>
       <div class="schema geo" id="geo-score">
         <div class="geo-three">
           <div class="cell"><svg viewBox="0 0 240 246" data-p="1,1,1" role="img" aria-label="A policy with equal mass on three arms: three arrows of equal length and thickness, and a round covariance"></svg><p><b>Spread out.</b> Every arrow is long and every arrow gets sampled. The covariance is round.</p></div>
@@ -325,7 +329,7 @@
           <span class="geo-say" aria-live="polite"></span>
         </div>
       </div>
-      <figcaption>Left: the darker the shade, the more of the step&rsquo;s length survives the multiplication by <span class="nw">\(\Sigma\).</span> Right: the dashed circle holds all steps of one length, and the ellipse is where \(\Sigma\) sends them, drawn at twice the scale. Rewards 1, 0.9, 0, <span class="nw">\(\beta=0.01\),</span> and a reference with mass 0.05, 0.50, 0.45.</figcaption>
+      <figcaption>Left: the stronger the shade, the more of the step&rsquo;s length survives the multiplication by <span class="nw">\(\Sigma\).</span> Right: the dashed circle holds all steps of one length, and the ellipse is where \(\Sigma\) sends them, drawn at twice the scale. Rewards 1, 0.9, 0, <span class="nw">\(\beta=0.01\),</span> and a reference with mass 0.05, 0.50, 0.45.</figcaption>
     </figure>
 
     <p>At \(U=I\) both effects show up in a single coordinate. The gradient for arm \(a\) is</p>
@@ -590,7 +594,7 @@
 
     <figure class="fig-block wide" id="fig-balls">
       <div class="fig-title">Figure 5 &middot; Every optimizer has its own idea of a unit step</div>
-      <div class="fig-sub">Each ball holds the steps that one method allows. The black arrow is the step it takes, the orange arrow is the gradient, and the blue dot is the optimum. Add the difficulties one by one.</div>
+      <div class="fig-sub">Each ball holds the steps that one method allows. The thick arrow is the step it takes, the orange arrow is the gradient, and the blue dot is the optimum. Add the difficulties one by one.</div>
       <div class="schema geo" id="geo-balls">
         <div class="schema-ctl top">
           <div class="seg" role="group" aria-label="Difficulty added">
@@ -1135,10 +1139,10 @@
 
 <script src="../../../assets/vendor/katex/katex.min.js" defer></script>
 <script src="../../../assets/vendor/katex/auto-render.min.js" defer></script>
-<script src="../../../assets/js/site.js?v=3" defer></script>
-<script src="../../../assets/js/charts.js?v=2" defer></script>
+<script src="../../../assets/js/site.js?v=5" defer></script>
+<script src="../../../assets/js/charts.js?v=3" defer></script>
 <script src="../../../assets/js/article.js?v=2" defer></script>
 <script src="page.js?v=2" defer></script>
-<script src="geometry.js?v=2" defer></script>
+<script src="geometry.js?v=3" defer></script>
 </body>
 </html>
