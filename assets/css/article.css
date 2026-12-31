@@ -341,7 +341,7 @@ table.data.cmp td:first-child, table.data.cmp th:first-child { width: 22%; }
   /* every figure in its final state, whether or not the reader had scrolled that far (article.js opens the folds) */
   .hbars.anim .hb-fill { width: var(--w) !important; transition: none !important; }
   .schema.rl.anim [data-t] { opacity: 1 !important; }
-  .schema.rl.anim .bar { transform: none !important; }
+  .schema.rl.anim .used { transform: none !important; }
   /* nothing scrolls on paper, and a box that clips its content cannot be split cleanly between two pages */
   .eq, .table-scroll, .schema-x { overflow: visible !important; -webkit-mask-image: none !important; mask-image: none !important; }
   details.fold { overflow: visible !important; }
@@ -371,12 +371,12 @@ table.data.cmp td:first-child, table.data.cmp th:first-child { width: 22%; }
 /* ------------------------------------------- session-relay schematics */
 .schema-x { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 .schema.rl [data-t] { transition: opacity .45s ease; }
-.schema.rl .bar { transform-box: fill-box; transform-origin: 0 50%; transition: transform 1.3s cubic-bezier(.3, .6, .2, 1), opacity .3s ease; }
+.schema.rl .used { transform-box: fill-box; transform-origin: 0 50%; transition: transform 1.3s cubic-bezier(.3, .6, .2, 1), opacity .3s ease; }
 .schema.rl.anim [data-t] { opacity: 0; }
 .schema.rl.anim [data-t].on { opacity: 1; }
-.schema.rl.anim .bar { transform: scaleX(0); }
-.schema.rl.anim .on .bar, .schema.rl.anim .bar.on { transform: scaleX(1); }
-.schema.rl.notrans [data-t], .schema.rl.notrans .bar { transition: none !important; }
+.schema.rl.anim .used { transform: scaleX(0); }
+.schema.rl.anim .on .used, .schema.rl.anim .used.on { transform: scaleX(1); }
+.schema.rl.notrans [data-t], .schema.rl.notrans .used { transition: none !important; }
 .schema-ctl .replay {
   border: 1px solid var(--line); background: #fff; padding: 5px 14px; border-radius: 999px; font-size: 13.4px; font-weight: 560; color: var(--text);
   transition: border-color .15s, color .15s;
